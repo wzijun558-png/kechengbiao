@@ -19,7 +19,7 @@ object CalendarSync {
     private const val PREF = "coursetable"
     private const val KEY_IDS = "calendar_event_ids"
     /** 事件描述中的同步标记：兜底清理时靠它识别本应用创建的事件。 */
-    private val MARKER = if (com.coursetable.app.BuildConfig.DEBUG) "课程表Beta同步" else "课程表同步"
+    private val MARKER = if (com.coursetable.app.BuildConfig.DEBUG) "课程表测试版同步-" + com.coursetable.app.BuildConfig.APPLICATION_ID else "课程表同步"
 
     class SyncException(message: String) : Exception(message)
 

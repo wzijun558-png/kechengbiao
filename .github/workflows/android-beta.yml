@@ -33,6 +33,21 @@ jobs:
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Test and build
         run: gradle -p CourseTableApp --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Summarize tests
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in glob.glob("CourseTableApp/app/build/test-results/testDebugUnitTest/TEST-*.xml")]
+          assert suites, "missing test results"
+          tests = sum(int(s.attrib.get("tests",0)) for s in suites)
+          failures = sum(int(s.attrib.get("failures",0)) + int(s.attrib.get("errors",0)) for s in suites)
+          skipped = sum(int(s.attrib.get("skipped",0)) for s in suites)
+          for s in suites:
+              print(s.attrib.get("name"), "tests=" + s.attrib.get("tests","0"), "failures=" + s.attrib.get("failures","0"), "errors=" + s.attrib.get("errors","0"), "skipped=" + s.attrib.get("skipped","0"))
+          print("TOTAL tests=%d failures=%d skipped=%d" % (tests, failures, skipped))
+          assert tests >= 28 and failures == 0 and skipped == 0
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: course-table-beta-apk
