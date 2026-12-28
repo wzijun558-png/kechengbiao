@@ -61,7 +61,8 @@ data class Schedule(
     val weekCount: Int,
     val comment: String,
     val weekdayNames: List<String>,
-    val entries: List<CourseEntry>
+    val entries: List<CourseEntry>,
+    val timePairs: List<TimePair> = DEFAULT_TIME_PAIRS
 ) {
     val termLabel: String
         get() = titleLines.firstOrNull { it.contains("学期") || it.contains("课表") } ?: "课程表"

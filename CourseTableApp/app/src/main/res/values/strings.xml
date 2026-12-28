@@ -22,7 +22,7 @@
     <string name="import_cancel">取消</string>
     <string name="import_failed">导入失败：%1$s</string>
     <string name="import_not_schedule">未能识别为课表文件（找不到“节次/星期”表头）</string>
-    <string name="import_overwrite_hint">导入将替换当前课表。当前共 %1$d 条排课。</string>
+    <string name="import_overwrite_hint">导入后切换至新课表（同名课表更新，其他学期保留）。共 %1$d 条排课。</string>
 
     <string name="settings_title">设置</string>
     <string name="pref_notify_title">课程通知</string>

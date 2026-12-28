@@ -16,6 +16,7 @@ class Store(context: Context) {
         const val DEFAULT_TERM_START = "2026-08-31"   // 用户确认：第1周周一
         const val DEFAULT_WEEK_COUNT = 18
         private const val KEY_SCHEDULE = "schedule"
+        private const val KEY_ARCHIVES = "archived_schedules"
         private const val KEY_SOURCE = "source_name"
         private const val KEY_TERM_START = "term_start"
         private const val KEY_NOTIFY = "notify_enabled"
@@ -31,6 +32,7 @@ class Store(context: Context) {
         private const val KEY_AUTO_UPDATE_DAY = "auto_update_day"
         private const val KEY_RINGTONE = "alarm_ringtone"
         private const val KEY_RINGTONE_NAME = "alarm_ringtone_name"
+        private const val KEY_THEME = "theme_jilong"
     }
 
     fun schedule(): Schedule? {
@@ -38,16 +40,47 @@ class Store(context: Context) {
         return runCatching { ScheduleCodec.fromJson(json) }.getOrNull()
     }
 
+    data class SavedSchedule(val schedule: Schedule, val source: String?)
+    private fun archiveKey(s: Schedule): String = s.termLabel
+    fun savedSchedules(): List<SavedSchedule> {
+        val items = LinkedHashMap<String, SavedSchedule>()
+        runCatching {
+            val arr = org.json.JSONArray(sp.getString(KEY_ARCHIVES, "[]"))
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val sch = ScheduleCodec.fromJsonObject(obj.getJSONObject("schedule"))
+                items[archiveKey(sch)] = SavedSchedule(sch, obj.optString("source").ifBlank { null })
+            }
+        }
+        schedule()?.let { items[archiveKey(it)] = SavedSchedule(it, sourceName()) }
+        return items.values.sortedByDescending { it.schedule.week1Monday }
+    }
+
+    private fun encodeArchives(items: List<SavedSchedule>): String =
+        org.json.JSONArray(items.map {
+            org.json.JSONObject().put("schedule", ScheduleCodec.toJsonObject(it.schedule))
+                .put("source", it.source ?: "")
+        }).toString()
+
     fun saveSchedule(s: Schedule, sourceName: String?) {
+        val items = savedSchedules().filter { archiveKey(it.schedule) != archiveKey(s) } +
+            SavedSchedule(s, sourceName)
         val ed = sp.edit().putString(KEY_SCHEDULE, ScheduleCodec.toJson(s))
-        if (sourceName != null) ed.putString(KEY_SOURCE, sourceName)
+            .putString(KEY_ARCHIVES, encodeArchives(items))
+        if (sourceName != null) ed.putString(KEY_SOURCE, sourceName) else ed.remove(KEY_SOURCE)
         ed.apply()
     }
+
+    var jilongTheme: Boolean
+        get() = sp.getBoolean(KEY_THEME, false)
+        set(v) = sp.edit().putBoolean(KEY_THEME, v).apply()
 
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)
 
     fun clearSchedule() {
-        sp.edit().remove(KEY_SCHEDULE).remove(KEY_SOURCE).apply()
+        val current = schedule()
+        val remaining = savedSchedules().filter { current == null || archiveKey(it.schedule) != archiveKey(current) }
+        sp.edit().remove(KEY_SCHEDULE).remove(KEY_SOURCE).putString(KEY_ARCHIVES, encodeArchives(remaining)).apply()
     }
 
     var termStart: LocalDate
@@ -63,7 +96,7 @@ class Store(context: Context) {
     fun activeWeekCount(s: Schedule?): Int = s?.weekCount ?: defaultTermWeeks
 
     var notifyEnabled: Boolean
-        get() = sp.getBoolean(KEY_NOTIFY, true)
+        get() = sp.getBoolean(KEY_NOTIFY, !com.coursetable.app.BuildConfig.DEBUG)
         set(v) = sp.edit().putBoolean(KEY_NOTIFY, v).apply()
 
     /** 每日通知时间(HH:mm)。默认 07:30。 */

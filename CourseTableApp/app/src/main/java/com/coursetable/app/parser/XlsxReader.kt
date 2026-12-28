@@ -107,6 +107,14 @@ object XlsxReader {
                     if (value != null) grid.put(parsed.second, parsed.first, value)
                 }
             }
+            for (merge in elementsByLocal(doc.documentElement, "mergeCell")) {
+                val refs = merge.getAttribute("ref").split(":")
+                if (refs.size == 2) {
+                    val a = parseRef(refs[0])
+                    val b = parseRef(refs[1])
+                    if (a != null && b != null) grid.merged.add(intArrayOf(a.second, b.second, a.first, b.first))
+                }
+            }
             if (grid.cells.isNotEmpty()) grids.add(grid)
         }
         if (grids.isEmpty()) throw IOException("xlsx 中没有可读取的工作表")

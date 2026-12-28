@@ -87,6 +87,7 @@ class DayFragment : Fragment() {
         }
         list.visibility = View.VISIBLE
         adapter.attachColors(CourseStyle.indexMap(schedule))
+        adapter.pairs = schedule.timePairs
         val calendar = TermCalendar(schedule.week1Monday, schedule.weekCount)
         val week = calendar.weekOf(date)
         val items: List<CourseEntry> =
@@ -114,6 +115,7 @@ class DayFragment : Fragment() {
     private class DayAdapter : RecyclerView.Adapter<DayAdapter.Holder>() {
         private val items = ArrayList<CourseEntry>()
         private var colors: Map<String, Int> = emptyMap()
+        var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
 
         fun attachColors(map: Map<String, Int>) {
             colors = map
@@ -138,15 +140,12 @@ class DayFragment : Fragment() {
             val key = Schedule.courseKey(e.name, e.teacher)
             holder.strip.setBackgroundColor(CourseStyle.mainOf(colors, key))
             holder.name.text = courseDisplayName(e)
-            val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+            val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, pairs)
             holder.time.text = if (range.isNotEmpty()) "$label  $range" else label
 
             val meta = buildString {
                 if (e.weeksText.isNotEmpty()) append(e.weeksText)
-                if (e.room.isNotBlank()) {
-                    if (isNotEmpty()) append(" · ")
-                    append(e.room.trim())
-                }
+
             }
             holder.meta.text = courseSubtitle(e).let { base ->
                 when {

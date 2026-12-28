@@ -19,7 +19,7 @@ object CalendarSync {
     private const val PREF = "coursetable"
     private const val KEY_IDS = "calendar_event_ids"
     /** 事件描述中的同步标记：兜底清理时靠它识别本应用创建的事件。 */
-    private const val MARKER = "课程表同步"
+    private val MARKER = if (com.coursetable.app.BuildConfig.DEBUG) "课程表Beta同步" else "课程表同步"
 
     class SyncException(message: String) : Exception(message)
 
@@ -96,8 +96,9 @@ object CalendarSync {
         try {
             for (e in schedule.entries) {
             if (e.day > 6) continue
-            val startMin = TimeText.startMinutes(e.startSlot) ?: continue
-            val endMin = TimeText.endMinutes(e.endSlot()) ?: continue
+            val startMin = TimeText.startMinutes(e.startSlot, schedule.timePairs) ?: continue
+            val endMin = TimeText.endMinutes(e.endSlot(), schedule.timePairs) ?: continue
+            if (TimeText.timeRange(e.startSlot, e.endSlot(), schedule.timePairs).isEmpty()) continue
             val weeks = if (e.hasWeekAnnotation && e.weekSet.isNotEmpty()) e.weekSet.sorted() else (1..schedule.weekCount)
             for (w in weeks) {
                 val date = schedule.week1Monday.plusDays(((w - 1) * 7L) + e.day)
@@ -111,7 +112,7 @@ object CalendarSync {
                 ).atZone(zone).toInstant().toEpochMilli()
                 val values = ContentValues().apply {
                     put(CalendarContract.Events.CALENDAR_ID, calId)
-                    val slot = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+                    val slot = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, schedule.timePairs)
                     // 标题带 24 小时制时间：即使系统日历显示 12 小时制，事件名里仍是 24 小时制
                     put(CalendarContract.Events.TITLE, e.name.trim() + " " + slot.first + " " + slot.second)
                     put(CalendarContract.Events.DESCRIPTION, buildString {

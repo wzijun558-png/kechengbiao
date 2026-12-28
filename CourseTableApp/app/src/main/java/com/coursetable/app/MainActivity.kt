@@ -43,10 +43,11 @@ class MainActivity : AppCompatActivity() {
     private var activeSubTag: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        store = Store(this)
+        if (store.jilongTheme) setTheme(R.style.Theme_CourseTable_Jilong)
         super.onCreate(savedInstanceState)
         CrashCatcher.install(applicationContext)
         setContentView(R.layout.activity_main)
-        store = Store(this)
 
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -252,6 +253,8 @@ class MainActivity : AppCompatActivity() {
 
     fun onScheduleImported(s: Schedule, sourceName: String) {
         store.saveSchedule(s, sourceName)
+        val today = LocalDate.now()
+        store.selectedDate = if (TermCalendar(s.week1Monday, s.weekCount).isInTerm(today)) today else s.week1Monday
         if (store.termStart != s.week1Monday) store.termStart = s.week1Monday
         DailyReminder.reschedule(this)
         // 日历模式下重新同步：先彻底清掉旧事件（含标记兜底），再写入新课表
@@ -291,6 +294,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 诊断信息：把关键状态拼成文本，供用户复制回报。 */
     private fun autoCheckUpdate() {
+        if (com.coursetable.app.BuildConfig.DEBUG) return
         val today = java.time.LocalDate.now().toString()
         if (store.lastAutoUpdateDay == today) return
         store.lastAutoUpdateDay = today
@@ -331,14 +335,14 @@ class MainActivity : AppCompatActivity() {
                 sb.append("\n时间样本(名称|星期|节次|跨节|时间):\n")
                 val sorted = s.entries.sortedWith(compareBy({ it.day }, { it.startSlot }, { it.endSlot() }, { it.name }))
                 for (e in sorted.take(8)) {
-                    val (label, range) = com.coursetable.app.engine.TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+                    val (label, range) = com.coursetable.app.engine.TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, s.timePairs)
                     sb.append("  ").append(e.name.take(8)).append(" | 周").append(e.day + 1)
                         .append(" | 节").append(e.startSlot).append("-").append(e.endSlot())
                         .append(" | ").append(label).append(" ").append(range).append('\n')
                 }
                 sb.append("时间轨样本: ")
                 for (slot in intArrayOf(1, 3, 5, 7, 9)) {
-                    sb.append(com.coursetable.app.engine.TimeText.timeRange(slot, slot + 1)).append("  ")
+                    sb.append(com.coursetable.app.engine.TimeText.timeRange(slot, slot + 1, s.timePairs)).append("  ")
                 }
                 sb.append('\n')
             }
@@ -393,11 +397,34 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_overview -> { openOverview(); true }
             R.id.action_import -> { openImport(); true }
+            R.id.action_schedules -> {
+                val saved = store.savedSchedules()
+                if (saved.isEmpty()) openImport()
+                else MaterialAlertDialogBuilder(this)
+                    .setTitle("已导入的课表")
+                    .setItems(saved.map { "${it.schedule.termLabel} · ${it.schedule.week1Monday}" }.toTypedArray()) { _, i ->
+                        val item = saved[i]
+                        onScheduleImported(item.schedule, item.source ?: "已保存课表")
+                    }
+                    .setNeutralButton("导入新课表") { _, _ -> openImport() }
+                    .setNegativeButton("取消", null).show()
+                true
+            }
             R.id.action_settings -> { openSettings(); true }
+            R.id.action_theme -> {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("外观主题")
+                    .setSingleChoiceItems(arrayOf("简洁默认", "霁珑 · 星辰图书馆"), if (store.jilongTheme) 1 else 0) { d, index ->
+                        d.dismiss()
+                        val chosen = index == 1
+                        if (store.jilongTheme != chosen) { store.jilongTheme = chosen; recreate() }
+                    }.setNegativeButton("取消", null).show()
+                true
+            }
             R.id.action_about -> {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.pref_about)
-                    .setMessage(R.string.time_rule)
+                    .setMessage("课程按节次排列；单小节只显示整组时间。\n" + com.coursetable.app.engine.TimeText.displayPairs(currentSchedule()?.timePairs ?: com.coursetable.app.model.DEFAULT_TIME_PAIRS))
                     .setPositiveButton("好", null)
                     .show()
                 true

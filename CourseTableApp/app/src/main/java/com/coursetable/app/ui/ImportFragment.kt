@@ -1,6 +1,9 @@
 package com.coursetable.app.ui
 
 import android.net.Uri
+import android.app.DatePickerDialog
+import com.coursetable.app.engine.TermDates
+import java.time.LocalDate
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
@@ -29,6 +32,23 @@ class ImportFragment : Fragment() {
     private var root: View? = null
     private var pending: Schedule? = null
     private var pendingName: String? = null
+    private var pendingNote = ""
+    private var dateConfirmed = false
+
+    private fun selectStart(onSelected: (() -> Unit)? = null) {
+        val s = pending ?: return
+        if (!isAdded) return
+        val d = s.week1Monday
+        DatePickerDialog(requireContext(), { _, y, m, day ->
+            val monday = TermDates.mondayOf(LocalDate.of(y, m + 1, day))
+            pending = s.copy(week1Monday = monday)
+            dateConfirmed = true
+            root?.findViewById<TextView>(R.id.startLabel)?.text = "第一周周一：$monday（已确认）"
+            onSelected?.invoke()
+        }, d.year, d.monthValue - 1, d.dayOfMonth).apply {
+            setTitle("核对学期第 1 周周一")
+        }.show()
+    }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) handleUri(uri)
@@ -55,10 +75,17 @@ class ImportFragment : Fragment() {
         v.findViewById<View>(R.id.btnImportOk).setOnClickListener {
             val s = pending
             val nm = pendingName
-            if (s != null && nm != null) (activity as? MainActivity)?.onScheduleImported(s, nm)
+            if (s != null && nm != null) {
+                if (!dateConfirmed) selectStart {
+                    pending?.let { (activity as? MainActivity)?.onScheduleImported(it, nm) }
+                } else (activity as? MainActivity)?.onScheduleImported(s, nm)
+            }
         }
+        v.findViewById<View>(R.id.startLabel).setOnClickListener { selectStart() }
         return v
     }
+
+    override fun onDestroyView() { super.onDestroyView(); root = null }
 
     private fun handleUri(uri: Uri) {
         val v = root ?: return
@@ -74,6 +101,9 @@ class ImportFragment : Fragment() {
         preview.visibility = View.GONE
         confirmRow.visibility = View.GONE
         pending = null
+        dateConfirmed = false
+        v.findViewById<View>(R.id.startLabel).visibility = View.GONE
+        v.findViewById<View>(R.id.btnPick).isEnabled = false
 
         Thread {
             val result = runCatching {
@@ -93,11 +123,26 @@ class ImportFragment : Fragment() {
                 ImportEngine.parse(bytes, displayName, Store(ctx).termStart)
             }
             act.runOnUiThread {
+                if (root !== v || !isAdded) return@runOnUiThread
                 progress.visibility = View.GONE
+                v.findViewById<View>(R.id.btnPick).isEnabled = true
                 result.onSuccess { outcome ->
-                    pending = outcome.schedule
+                    val old = act.store.savedSchedules().firstOrNull { TermDates.termOf(it.schedule.termLabel) != null && TermDates.termOf(it.schedule.termLabel) == TermDates.termOf(outcome.schedule.termLabel) }?.schedule ?: act.currentSchedule()
+                    val suggestion = TermDates.suggest(outcome.schedule.termLabel, old?.termLabel, old?.week1Monday ?: act.store.termStart)
+                    val sameTerm = old != null && TermDates.termOf(old.termLabel) != null &&
+                        TermDates.termOf(old.termLabel) == TermDates.termOf(outcome.schedule.termLabel)
+                    val hasTimes = com.coursetable.app.engine.TimeText.parsePairs(outcome.schedule.comment).isNotEmpty()
+                    val s = outcome.schedule.copy(
+                        week1Monday = suggestion.monday,
+                        timePairs = if (sameTerm && !hasTimes) old!!.timePairs else outcome.schedule.timePairs
+                    )
+                    pending = s
                     pendingName = displayName
-                    val s = outcome.schedule
+                    pendingNote = suggestion.note
+                    val startLabel = v.findViewById<TextView>(R.id.startLabel)
+                    startLabel.text = "第一周周一：${suggestion.monday}（点击核对）\n${suggestion.note}"
+                    startLabel.visibility = View.VISIBLE
+                    status.text = "解析成功，请核对日期"
                     val unparsed = s.entries.count {
                         it.unparsedWeekTokens || (it.hasWeekAnnotation && it.weekSet.isEmpty())
                     }
@@ -109,7 +154,13 @@ class ImportFragment : Fragment() {
                         .append(s.groupByCourse().size).append(" 门课程，")
                         .append(s.weekCount).append(" 周\n")
                     if (s.hasWeekendEntries()) sb.append("包含周末课程\n")
-                    if (unparsed > 0) sb.append("⚠ ").append(unparsed).append(" 条周次含无法解析片段（已按全集处理，可查看原文）\n")
+                    if (unparsed > 0) sb.append("⚠ ").append(unparsed).append(" 条周次含无法解析片段（请检查原文及实际周次）\n")
+                    sb.append(if (hasTimes) "时间：已识别文件备注，未提供的节次沿用默认时段。\n" else "时间：文件未注明时刻，当前使用学校默认/已保存时段；可在设置中调整。\n")
+                    sb.append(com.coursetable.app.engine.TimeText.displayPairs(s.timePairs)).append('\n')
+                    if (s.entries.any { it.startSlot % 2 == 0 || it.endSlot() % 2 == 1 })
+                        sb.append("单小节课程只显示所属整组时段，需核对具体上下课时刻。\n")
+                    if (s.entries.any { com.coursetable.app.engine.TimeText.timeRange(it.startSlot, it.endSlot(), s.timePairs).isEmpty() })
+                        sb.append("部分节次没有时刻，需在设置中补充后才可按时提醒。\n")
                     if (outcome.notes.isNotEmpty()) outcome.notes.forEach { sb.append("· ").append(it).append('\n') }
                     sb.append('\n').append(getString(R.string.import_overwrite_hint, s.entries.size))
                     preview.text = sb.toString()

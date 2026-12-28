@@ -43,7 +43,7 @@ class TermCalendarTest {
         assertEquals("第5-6节" to "13:20-15:00", TimeText.slotLabelAndRange(5, 2))
         assertEquals("第7-8节" to "15:20-17:00", TimeText.slotLabelAndRange(7, 2))
         assertEquals("第9-10节" to "18:00-19:30", TimeText.slotLabelAndRange(9, 2))
-        assertEquals("第4节" to "10:20-12:00", TimeText.slotLabelAndRange(4, 1))
-        assertEquals("第7-9节" to "15:20-19:30", TimeText.slotLabelAndRange(7, 3))
+        assertEquals("第4节" to "10:20-12:00（整组时段）", TimeText.slotLabelAndRange(4, 1))
+        assertEquals("第7-9节" to "15:20-19:30（整组时段）", TimeText.slotLabelAndRange(7, 3))
     }
 }

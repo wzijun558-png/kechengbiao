@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -21,7 +22,7 @@
         android:lineSpacingExtra="5dp"
         android:textColor="@color/ink_2"
         android:textSize="13sp"
-        android:text="选择教务/课程表导出的 .xls 或 .xlsx 文件（星期为列或为行的表格均可自动识别）。导入内容将替换当前课表；本应用不内置任何示例数据。\n\n第一周周一（学期起点）可在「设置」中调整，导入解析会使用它。" />
+        android:text="选择教务/课程表导出的 .xls 或 .xlsx 文件（星期为列或为行的表格均可自动识别）。旧学期课表会保留，可通过菜单切换；本应用不内置任何示例数据。\n\n请核对学期第一周周一；不同学期不会自动套用旧日期。" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPick"
@@ -60,6 +61,19 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/startLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:padding="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="@drawable/bg_card"
+        android:textColor="?attr/colorOnPrimaryContainer"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/confirmRow"
         android:layout_width="match_parent"
@@ -85,3 +99,5 @@
             android:text="@string/import_confirm" />
     </LinearLayout>
 </LinearLayout>
+
+</ScrollView>

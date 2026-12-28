@@ -66,6 +66,7 @@ class OverviewFragment : Fragment() {
             items.add(GroupItem(name, key, meta, occ.size))
             items.addAll(occ.map { OccItem(it) })
         }
+        adapter.pairs = schedule.timePairs
         adapter.submit(items, CourseStyle.indexMap(schedule))
         sub.text = schedule.titleLines.joinToString("  ") + "\n" +
             "共 ${schedule.groupByCourse().size} 门课 · $occTotal 次排课 · ${schedule.weekCount} 周"
@@ -77,6 +78,7 @@ class OverviewFragment : Fragment() {
     private class OverviewAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val items = ArrayList<Any>()
         private var colors: Map<String, Int> = emptyMap()
+        var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
 
         fun submit(list: List<Any>, colorMap: Map<String, Int>) {
             items.clear()
@@ -111,7 +113,7 @@ class OverviewFragment : Fragment() {
                 is OccItem -> {
                     val h = holder as OccHolder
                     val e = it.entry
-                    val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+                    val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, pairs)
                     val whenText = WEEKDAY_SHORT[e.day] + " " + label +
                         (if (range.isNotEmpty()) "  $range" else "")
                     h.whenView.text = whenText

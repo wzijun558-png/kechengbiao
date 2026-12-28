@@ -18,7 +18,7 @@ object ImportEngine {
     fun parse(bytes: ByteArray, fileName: String, termStart: LocalDate): Outcome {
         val lower = fileName.lowercase()
         val trimmed = String(bytes, 0, minOf(bytes.size, 64), Charsets.ISO_8859_1).trimStart()
-        if (!(lower.endsWith(".xls") || lower.endsWith(".xlsx"))) {
+        if (!(lower.endsWith(".xls") || lower.endsWith(".xlsx")) ) {
             throw ImportException("仅支持 .xls / .xlsx 课表文件")
         }
         // 文件头兜底识别：真实 xls = OLE2 魔数；xlsx = PK(zip)
@@ -33,7 +33,7 @@ object ImportEngine {
             throw ImportException("无法识别的文件格式")
         }
         val sp = GridScheduleParser.parseWorkbook(wb, termStart, 18, null)
-        val s = sp.schedule ?: throw ImportException(sp.note.ifEmpty { "未能识别课表结构" })
+        val s = sp.schedule?.takeIf { it.entries.isNotEmpty() } ?: throw ImportException("未识别到有效课程，请检查表头和内容：" + sp.note)
         return Outcome(s, sp.sheetName ?: "", listOfNotNull(sp.note))
     }
 }

@@ -222,6 +222,19 @@
             android:textColor="@color/ink_2"
             android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/rowPeriods"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="14dp"
+            android:text="节次时间（查看 / 调整）"
+            android:textColor="@color/ink_2"
+            android:textSize="14sp" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swWeekend"
             android:layout_width="match_parent"

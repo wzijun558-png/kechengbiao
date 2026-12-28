@@ -41,16 +41,16 @@ class WeekGridView @JvmOverloads constructor(
     private fun dp(v: Float) = v * density
     private val headerH = dp(WeekMetrics.HEADER_H)
     private val slotH = dp(WeekMetrics.SLOT_H)
-    private val lanes = WeekMetrics.LANES
+    private var lanes = WeekMetrics.LANES
     private val cellPad = dp(2f)
 
     private val paintLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.line); strokeWidth = 1f }
-    private val paintTodayBg = Paint().apply { color = ContextCompat.getColor(context, R.color.today_bg) }
-    private val paintSelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.brand) }
+    private val paintTodayBg = Paint().apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, ContextCompat.getColor(context, R.color.today_bg)) }
+    private val paintSelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, R.color.brand)) }
     private val paintCardBg = Paint(Paint.ANTI_ALIAS_FLAG)
     private val paintAccent = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textSub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink_2) }
-    private val textHeadToday = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.brand_dark) }
+    private val textHeadToday = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimaryContainer, ContextCompat.getColor(context, R.color.brand_dark)) }
     private val textHead = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink) }
     private val textHeadSub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink_3) }
 
@@ -68,6 +68,7 @@ class WeekGridView @JvmOverloads constructor(
         this.schedule = schedule
         this.selectedDate = selectedDate
         val entries = schedule?.entries ?: emptyList()
+        lanes = maxOf(WeekMetrics.LANES, schedule?.maxUsedSlot() ?: 0)
         val activeByDay = HashMap<Int, MutableList<CourseEntry>>()
         for (e in entries) {
             if (!e.activeOnWeek(week)) continue
@@ -149,7 +150,7 @@ class WeekGridView @JvmOverloads constructor(
             val yDate = headerH / 2f + dp(13f)
             if (isSel) {
                 val cy = headerH / 2f
-                paintSelBg.color = ContextCompat.getColor(context, R.color.brand)
+                paintSelBg.color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, R.color.brand))
                 canvas.drawRoundRect(cx - dp(22f), cy - dp(18f), cx + dp(22f), cy + dp(20f), dp(10f), dp(10f), paintSelBg)
                 headPaint.color = Color.WHITE
                 canvas.drawText(c.name, cx, yName + dp(3f), headPaint)

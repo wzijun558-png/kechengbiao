@@ -17,6 +17,7 @@ object ScheduleCodec {
         o.put("weekCount", s.weekCount)
         o.put("comment", s.comment)
         o.put("weekdayNames", JSONArray(s.weekdayNames))
+        o.put("timePairs", JSONArray(s.timePairs.map { JSONObject().put("label", it.label).put("start", it.start).put("end", it.end) }))
         val arr = JSONArray()
         for (e in s.entries) {
             val jo = JSONObject()
@@ -74,7 +75,13 @@ object ScheduleCodec {
                 )
             )
         }
-        return Schedule(titleLines, week1, weekCount, comment, wdNames, entries)
+        val pairs = o.optJSONArray("timePairs")?.let { a ->
+            (0 until a.length()).map { i ->
+                val p = a.getJSONObject(i)
+                TimePair(p.getString("label"), p.getString("start"), p.getString("end"), p.getString("start") + "-" + p.getString("end"))
+            }
+        } ?: DEFAULT_TIME_PAIRS
+        return Schedule(titleLines, week1, weekCount, comment, wdNames, entries, pairs)
     }
 
     /** 标准示例/导出 JSON 兼容导入：文件可能直接用我们生成的 canonical 结构。 */

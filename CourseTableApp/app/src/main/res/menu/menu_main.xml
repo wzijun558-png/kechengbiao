@@ -6,12 +6,20 @@
         android:title="全部课程"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_schedules"
+        android:title="切换课表"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_import"
         android:title="导入课表"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_settings"
         android:title="设置"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_theme"
+        android:title="外观主题"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_about"

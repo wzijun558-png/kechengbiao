@@ -59,6 +59,7 @@ class SettingsFragment : Fragment() {
         val rowTimingLabel = v.findViewById<TextView>(R.id.rowTimingLabel)
         val rowTime = v.findViewById<TextView>(R.id.rowNotifyTime)
         val rowTerm = v.findViewById<TextView>(R.id.rowTermStart)
+        val rowPeriods = v.findViewById<TextView>(R.id.rowPeriods)
         val rowImport = v.findViewById<View>(R.id.rowImport)
         val rowClear = v.findViewById<View>(R.id.rowClear)
         val rowAbout = v.findViewById<View>(R.id.rowAbout)
@@ -230,7 +231,7 @@ class SettingsFragment : Fragment() {
         rowTerm.setOnClickListener {
             val d = store.termStart
             android.app.DatePickerDialog(requireContext(), { _, yy, mm, dd ->
-                val newStart = LocalDate.of(yy, mm + 1, dd)
+                val newStart = com.coursetable.app.engine.TermDates.mondayOf(LocalDate.of(yy, mm + 1, dd))
                 store.termStart = newStart
                 refreshTexts()
                 val s = act.currentSchedule()
@@ -242,6 +243,39 @@ class SettingsFragment : Fragment() {
                 DailyReminder.reschedule(requireContext())
                 if (store.notifyEnabled && store.notifyVia == 1) syncNotifications()
             }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+        }
+
+        rowPeriods.setOnClickListener {
+            val s = act.currentSchedule()
+            if (s == null) {
+                Toast.makeText(requireContext(), "请先导入课表", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val input = android.widget.EditText(requireContext()).apply {
+                setText(com.coursetable.app.engine.TimeText.displayPairs(s.timePairs))
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                minLines = 6
+            }
+            val dlg = MaterialAlertDialogBuilder(requireContext())
+                .setTitle("核对 / 调整节次时段")
+                .setMessage("每行一个时段，如 1-2节 08:20-10:00。使用24小时制；可新增11-12节，无时间可删除对应行。")
+                .setView(input).setNegativeButton("取消", null)
+                .setPositiveButton("保存", null).create()
+            dlg.setOnShowListener {
+                dlg.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                    val lines = input.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    val pairs = com.coursetable.app.engine.TimeText.parsePairs(lines.joinToString("\n"))
+                        .sortedBy { it.label.substringBefore("-").toInt() }
+                    val valid = pairs.size == lines.size && pairs.isNotEmpty() &&
+                        pairs.zipWithNext().all { (a,b) -> com.coursetable.app.engine.TimeText.toMinutes(a.end) <= com.coursetable.app.engine.TimeText.toMinutes(b.start) }
+                    if (!valid) { input.error = "每行一个有效且不重叠的时段"; return@setOnClickListener }
+                    store.saveSchedule(s.copy(timePairs = pairs), store.sourceName())
+                    act.refreshAll()
+                    syncNotifications()
+                    dlg.dismiss()
+                }
+            }
+            dlg.show()
         }
 
         swWeekend.setOnCheckedChangeListener { _, checked ->

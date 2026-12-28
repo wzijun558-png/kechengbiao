@@ -37,7 +37,7 @@
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="第1周"
-                android:textColor="@color/brand_dark"
+                android:textColor="?attr/colorOnPrimaryContainer"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

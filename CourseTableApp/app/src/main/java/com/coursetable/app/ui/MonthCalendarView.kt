@@ -38,11 +38,11 @@ class MonthCalendarView @JvmOverloads constructor(
 
     private val paintText = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink) }
     private val paintSub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink_3) }
-    private val paintTodayBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.today_bg) }
+    private val paintTodayBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, ContextCompat.getColor(context, R.color.today_bg)) }
     private val paintSel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1.6f)
-        color = ContextCompat.getColor(context, R.color.brand)
+        color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, R.color.brand))
     }
     private val paintOut = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink_3) }
     private val paintDot = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -134,7 +134,7 @@ class MonthCalendarView @JvmOverloads constructor(
             paintOut.textSize = dp(15f)
             paintOut.textAlign = Paint.Align.CENTER
             paintOut.isFakeBoldText = isToday
-            if (isToday) paintOut.color = ContextCompat.getColor(context, R.color.brand_dark)
+            if (isToday) paintOut.color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimaryContainer, ContextCompat.getColor(context, R.color.brand_dark))
             canvas.drawText(d.toString(), cx, y0 + dp(26f), paintOut)
 
             if (isTerm) {
@@ -170,7 +170,7 @@ class MonthCalendarView @JvmOverloads constructor(
             }
 
             if (isSel) {
-                paintSel.color = ContextCompat.getColor(context, R.color.brand)
+                paintSel.color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, R.color.brand))
                 canvas.drawCircle(cx, y0 + dp(14f), dp(13f), paintSel)
             }
         }

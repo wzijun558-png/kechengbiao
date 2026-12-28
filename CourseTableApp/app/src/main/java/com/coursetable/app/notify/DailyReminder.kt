@@ -172,14 +172,14 @@ object DailyReminder {
             val dIdx = TermCalendar.indexOfDay(date.dayOfWeek)
             val list = schedule.entriesOn(week, dIdx)
             for (e in list) {
-                val startMin = TimeText.startMinutes(e.startSlot) ?: continue
-                if (e.startSlot > 10) continue
+                val startMin = TimeText.startMinutes(e.startSlot, schedule.timePairs) ?: continue
+                if (TimeText.timeRange(e.startSlot, e.endSlot(), schedule.timePairs).isEmpty()) continue
                 val start = LocalDateTime.of(date, LocalTime.of(startMin / 60, startMin % 60))
                 val fire = start.minusMinutes(lead.toLong())
                 if (fire.isBefore(LocalDateTime.now())) continue
                 val code = RC_BASE + codes.size
                 codes.add(code)
-                val extra = courseExtras(e, date)
+                val extra = courseExtras(e, date, schedule)
                 val at = fire.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 if (at < nowMs) continue
                 setAlarm(am, at, classPending(context, code, extra), store.notifyVia != 2)
@@ -189,8 +189,8 @@ object DailyReminder {
         storeCodes(context, codes)
     }
 
-    private fun courseExtras(e: CourseEntry, date: LocalDate): Bundle {
-        val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+    private fun courseExtras(e: CourseEntry, date: LocalDate, schedule: Schedule): Bundle {
+        val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, schedule.timePairs)
         return Bundle().apply {
             putString("name", courseDisplayName(e))
             putString("label", label)
@@ -384,7 +384,7 @@ object DailyReminder {
         if (list.isEmpty()) return null
         val sb = StringBuilder()
         for (e in list) {
-            val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan)
+            val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, schedule.timePairs)
             if (sb.isNotEmpty()) sb.append("\n")
             sb.append("[$label ${range.trim()}] ").append(courseDisplayName(e))
             val det = mutableListOf<String>()

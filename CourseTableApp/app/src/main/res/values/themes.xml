@@ -2,12 +2,27 @@
 <resources>
     <style name="Theme.CourseTable" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
+        <item name="colorSurface">@color/bg</item>
         <item name="colorOnPrimary">@color/card</item>
         <item name="colorPrimaryContainer">@color/brand_light</item>
         <item name="colorOnPrimaryContainer">@color/brand_dark</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.CourseTable.Jilong" parent="Theme.CourseTable">
+        <item name="colorPrimary">#62568B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#E8E0F4</item>
+        <item name="colorOnPrimaryContainer">#3A324D</item>
+        <item name="colorSecondary">#826538</item>
+        <item name="colorSecondaryContainer">#F2E4CB</item>
+        <item name="colorTertiary">#357F77</item>
+        <item name="colorSurface">#FCF9F3</item>
+        <item name="colorSurfaceVariant">#F1EBE1</item>
+        <item name="android:windowBackground">#FCF9F3</item>
+        <item name="android:statusBarColor">#FCF9F3</item>
     </style>
 
     <style name="CourseCard" parent="Widget.Material3.CardView.Elevated">

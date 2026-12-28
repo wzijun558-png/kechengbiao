@@ -51,7 +51,7 @@ object GridScheduleParser {
             var last = 0
             for (r in hr + 1..maxR) {
                 val txt = v.text(r, slotCol).trim()
-                val n = txt.toIntOrNull() ?: continue
+                val n = txt.removeSuffix(".0").removePrefix("第").removeSuffix("节").trim().toIntOrNull() ?: continue
                 if (n in 1..60 && n > last) {
                     slotOfRow[r] = n
                     last = n
@@ -81,7 +81,7 @@ object GridScheduleParser {
         var t = s
         t = t.replace("礼拜", "").replace("星期", "").replace("周", "")
         val order = listOf('一' to 0, '二' to 1, '三' to 2, '四' to 3, '五' to 4, '六' to 5, '日' to 6, '天' to 6)
-        for ((ch, idx) in order) if (t.contains(ch)) return idx
+        for ((ch, idx) in order) if (t.trim() == ch.toString()) return idx
         return null
     }
 
@@ -182,7 +182,15 @@ object GridScheduleParser {
 
         for ((dayIdx, col) in layout.dayColOf) {
             for ((row, slot) in layout.slotOfRow) {
-                val text = v.text(row, col)
+                val direct = v.text(row, col)
+                // 真正纵向合并的课程格只向同一天展开，不把标题/横向合并误当课程。
+                val text = if (direct.isNotBlank()) direct else {
+                    val merge = g.merged.firstOrNull { m ->
+                        if (!layout.transposed) m[2] == col && m[3] == col && row in m[0]..m[1] && m[0] in layout.slotOfRow
+                        else m[0] == col && m[1] == col && row in m[2]..m[3] && m[2] in layout.slotOfRow
+                    }
+                    if (merge == null) "" else g.text(merge[0], merge[2])
+                }
                 if (text.isBlank()) continue
                 for (blkLines in splitBlocks(text)) {
                     val b = parseBlock(blkLines)
@@ -247,13 +255,17 @@ object GridScheduleParser {
             if (h.isNotEmpty() && weekdayNames.size > dayIdx) weekdayNames[dayIdx] = h
         }
 
+        val comment = (layout.slotOfRow.keys.maxOrNull()!! + 1..v.maxRow()).flatMap { r -> (0..v.maxCol()).map { c -> v.text(r, c).trim() } }.filter { it.isNotBlank() }.joinToString("\n")
         val schedule = Schedule(
             titleLines = titleLines,
             week1Monday = week1Monday,
             weekCount = weekCount,
-            comment = "",
+            comment = comment,
             weekdayNames = weekdayNames,
-            entries = entries
+            entries = entries,
+            timePairs = (com.coursetable.app.model.DEFAULT_TIME_PAIRS +
+                com.coursetable.app.engine.TimeText.parsePairs(comment))
+                .associateBy { it.label }.values.sortedBy { it.label.substringBefore("-").toInt() }
         )
         val note = "表「${g.name}」：识别到 ${entries.size} 条排课记录"
         return SheetParse(schedule, g.name, note)

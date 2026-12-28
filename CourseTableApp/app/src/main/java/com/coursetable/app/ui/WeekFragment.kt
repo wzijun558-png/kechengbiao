@@ -92,7 +92,7 @@ class WeekFragment : Fragment() {
         info.text = buildString {
             if (schedule.termLabel.isNotEmpty()) append(schedule.termLabel).append(" · ")
             append(rangeText)
-            schedule.infoLine?.let { append("\n").append(it) }
+            // Personal details remain available in Settings and All Courses.
         }
 
         grid.configure(

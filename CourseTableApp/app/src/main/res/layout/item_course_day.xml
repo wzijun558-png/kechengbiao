@@ -34,7 +34,7 @@
                 android:background="@drawable/bg_today"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:textColor="@color/brand_dark"
+                android:textColor="?attr/colorOnPrimaryContainer"
                 android:textSize="12sp" />
 
             <TextView
