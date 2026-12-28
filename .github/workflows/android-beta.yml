@@ -19,7 +19,18 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$sdk/platforms" "$sdk/build-tools"
+          curl --fail --location --retry 3 --silent --show-error https://dl.google.com/android/repository/platform-34-ext7_r03.zip -o "$RUNNER_TEMP/platform34.zip"
+          curl --fail --location --retry 3 --silent --show-error https://dl.google.com/android/repository/build-tools_r34-linux.zip -o "$RUNNER_TEMP/buildtools34.zip"
+          unzip -q "$RUNNER_TEMP/platform34.zip" -d "$sdk/platforms"
+          unzip -q "$RUNNER_TEMP/buildtools34.zip" -d "$sdk/build-tools"
+          mv "$sdk/build-tools/android-14" "$sdk/build-tools/34.0.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Test and build
         run: gradle -p CourseTableApp --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
