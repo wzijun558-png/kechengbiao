@@ -18,6 +18,7 @@ import com.coursetable.app.MainActivity
 import com.coursetable.app.R
 import com.coursetable.app.data.Store
 import com.coursetable.app.engine.TermCalendar
+import com.coursetable.app.engine.ReminderPlanner
 import com.coursetable.app.engine.TimeText
 import com.coursetable.app.model.CourseEntry
 import com.coursetable.app.model.Schedule
@@ -52,13 +53,8 @@ object DailyReminder {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val cur = nm.getNotificationChannel(CHANNEL_ID)
-            // 升级为“锁屏可见 + 高优先级”：旧频道若重要性过低或锁屏不可见则重建
-            if (cur != null && (cur.importance < NotificationManager.IMPORTANCE_HIGH ||
-                    cur.lockscreenVisibility < NotificationCompat.VISIBILITY_PUBLIC)
-            ) {
-                nm.deleteNotificationChannel(CHANNEL_ID)
-            }
+            // 已创建的频道尊重用户在系统设置中的重要级别和锁屏权限。
+            if (nm.getNotificationChannel(CHANNEL_ID) != null) return
             val ch = NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.lesson_notification_channel),
@@ -79,12 +75,8 @@ object DailyReminder {
     fun ensureMessageChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val cur = nm.getNotificationChannel(CHANNEL_MSG_ID)
-            if (cur != null && (cur.importance < NotificationManager.IMPORTANCE_HIGH ||
-                    cur.lockscreenVisibility < NotificationCompat.VISIBILITY_PUBLIC)
-            ) {
-                nm.deleteNotificationChannel(CHANNEL_MSG_ID)
-            }
+            // 已创建的频道尊重用户在系统设置中的重要级别和锁屏权限。
+            if (nm.getNotificationChannel(CHANNEL_MSG_ID) != null) return
             val ch = NotificationChannel(
                 CHANNEL_MSG_ID,
                 context.getString(R.string.lesson_message_channel),
@@ -139,15 +131,9 @@ object DailyReminder {
     private fun planDailyAlarm(context: Context, store: Store) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val (h, m) = store.notifyTime
-        val next = nextTrigger(LocalTime.of(h, m))
+        val next = ReminderPlanner.nextDaily(LocalDateTime.now(), LocalTime.of(h, m))
         val at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         setAlarm(am, at, dailyPending(context), store.notifyVia != 2)   // 软件消息用非精确闹钟
-    }
-
-    private fun nextTrigger(time: LocalTime): LocalDateTime {
-        val now = LocalDateTime.now()
-        val today = LocalDateTime.of(now.toLocalDate(), time)
-        return if (today.isAfter(now)) today else today.plusDays(1)
     }
 
     private fun dailyPending(context: Context): PendingIntent {
@@ -161,29 +147,27 @@ object DailyReminder {
     // ---------------- 模式1：每节课前提醒（滚动 7 天窗口） ----------------
     private fun planClassAlarms(context: Context, store: Store, schedule: Schedule) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val lead = store.classLeadMin
-        val cal = TermCalendar(schedule.week1Monday, schedule.weekCount)
-        val today = LocalDate.now()
         val codes = ArrayList<Int>()
-        val nowMs = System.currentTimeMillis()
-        for (offset in 0L until 7L) {
-            val date = today.plusDays(offset)
-            val week = cal.weekOf(date) ?: continue
-            val dIdx = TermCalendar.indexOfDay(date.dayOfWeek)
-            val list = schedule.entriesOn(week, dIdx)
-            for (e in list) {
-                val startMin = TimeText.startMinutes(e.startSlot, schedule.timePairs) ?: continue
-                if (TimeText.timeRange(e.startSlot, e.endSlot(), schedule.timePairs).isEmpty()) continue
-                val start = LocalDateTime.of(date, LocalTime.of(startMin / 60, startMin % 60))
-                val fire = start.minusMinutes(lead.toLong())
-                if (fire.isBefore(LocalDateTime.now())) continue
-                val code = RC_BASE + codes.size
-                codes.add(code)
-                val extra = courseExtras(e, date, schedule)
-                val at = fire.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                if (at < nowMs) continue
-                setAlarm(am, at, classPending(context, code, extra), store.notifyVia != 2)
+        val now = LocalDateTime.now()
+        for (group in ReminderPlanner.groupedAlerts(schedule, now, store.classLeadMin)) {
+            val first = group.first()
+            val at = first.fireAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            if (at <= System.currentTimeMillis()) continue
+            val code = RC_BASE + codes.size
+            val extra = courseExtras(first.course, first.date, schedule).apply {
+                putInt("notificationId", 10000 + (first.fireAt.hashCode() and 0x0fffffff))
+                if (group.size > 1) {
+                    putString("group", group.joinToString("\n\n") { alert ->
+                        val e = alert.course
+                        val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, schedule.timePairs)
+                        courseDisplayName(e) + " · " + label + " " + range +
+                            (if (e.room.isNotBlank()) "\n教室：" + e.room else "")
+                    })
+                    putInt("groupSize", group.size)
+                }
             }
+            setAlarm(am, at, classPending(context, code, extra), store.notifyVia != 2)
+            codes.add(code)
         }
         clearCodes(context)
         storeCodes(context, codes)
@@ -277,7 +261,7 @@ object DailyReminder {
             if (date != null) putExtra(MainActivity.EXTRA_OPEN_DAY, date)
         }
         return PendingIntent.getActivity(
-            context, 0, open,
+            context, date?.hashCode() ?: 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -286,6 +270,8 @@ object DailyReminder {
         ensureChannel(context)
         if (!hasPermission(context)) return
         val store = Store(context)
+        if (!store.notifyEnabled || store.notifyVia == 1 || store.notifyMode != 0) return
+        ensureMessageChannel(context)
         val schedule = store.schedule() ?: return
         val today = LocalDate.now()
         val body = buildSummary(context, schedule, today)
@@ -307,6 +293,15 @@ object DailyReminder {
         ensureChannel(context)
         ensureMessageChannel(context)
         if (!hasPermission(context)) return
+        val store = Store(context)
+        if (!store.notifyEnabled || store.notifyVia == 1 || store.notifyMode != 1) return
+        val group = extra?.getString("group")
+        val id = extra?.getInt("notificationId", 2002) ?: 2002
+        if (!group.isNullOrEmpty()) {
+            notify(context, id, "课程提醒 · " + extra?.getInt("groupSize", 2) + " 门课",
+                group, openDayIntent(context, extra?.getString("date")), !isMessage(context))
+            return
+        }
         val name = extra?.getString("name") ?: "课程"
         val label = extra?.getString("label") ?: ""
         val range = extra?.getString("range") ?: ""
@@ -320,7 +315,19 @@ object DailyReminder {
         if (teacher.isNotEmpty()) sb.append("\n教师：").append(teacher)
         if (room.isNotEmpty()) sb.append("\n教室：").append(room)
         if (weeks.isNotEmpty()) sb.append("\n周次：").append(weeks)
-        notify(context, 2002, title, sb.toString(), openDayIntent(context, date), !isMessage(context))
+        notify(context, id, title, sb.toString(), openDayIntent(context, date), !isMessage(context))
+    }
+
+    /** 用户主动点击设置中的测试按钮；不修改课表、不写日历、不启动课程调度。 */
+    fun postTest(context: Context, alarmStyle: Boolean = false): Boolean {
+        ensureChannel(context)
+        ensureMessageChannel(context)
+        if (!hasPermission(context) || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = nm.getNotificationChannel(if (alarmStyle) CHANNEL_ID else CHANNEL_MSG_ID)
+        if (ch?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        return notify(context, 2099, "课程表 · 测试提醒",
+            "这是一条由你发起的测试提醒，不是真实课程。", openDayIntent(context, LocalDate.now().toString()), alarmStyle)
     }
 
     private fun notify(
@@ -330,7 +337,7 @@ object DailyReminder {
         content: String,
         contentIntent: PendingIntent,
         alarmStyle: Boolean
-    ) {
+    ): Boolean {
         val channel = if (alarmStyle) CHANNEL_ID else CHANNEL_MSG_ID
         val b = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notify)
@@ -352,9 +359,11 @@ object DailyReminder {
             } catch (ignored: Throwable) {
             }
         }
-        try {
+        return try {
             NotificationManagerCompat.from(context).notify(id, b.build())
+            true
         } catch (se: SecurityException) {
+            false
         }
     }
 

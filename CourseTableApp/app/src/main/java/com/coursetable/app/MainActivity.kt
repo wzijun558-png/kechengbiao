@@ -44,10 +44,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         store = Store(this)
-        if (store.jilongTheme) setTheme(R.style.Theme_CourseTable_Jilong)
+        setTheme(when (store.theme) {
+            com.coursetable.app.engine.ThemeChoice.LILAC -> R.style.Theme_CourseTable_Lilac
+            com.coursetable.app.engine.ThemeChoice.MINT -> R.style.Theme_CourseTable_Mint
+            com.coursetable.app.engine.ThemeChoice.ROSE -> R.style.Theme_CourseTable_Rose
+            com.coursetable.app.engine.ThemeChoice.AMBER -> R.style.Theme_CourseTable_Amber
+            com.coursetable.app.engine.ThemeChoice.JILONG -> R.style.Theme_CourseTable_Jilong
+            else -> R.style.Theme_CourseTable
+        })
         super.onCreate(savedInstanceState)
         CrashCatcher.install(applicationContext)
         setContentView(R.layout.activity_main)
+        findViewById<View>(R.id.jilongBanner).visibility = if (store.theme == com.coursetable.app.engine.ThemeChoice.JILONG) View.VISIBLE else View.GONE
 
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -412,12 +420,13 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_settings -> { openSettings(); true }
             R.id.action_theme -> {
+                val choices = com.coursetable.app.engine.ThemeChoice.available(store.jilongUnlocked)
                 MaterialAlertDialogBuilder(this)
                     .setTitle("外观主题")
-                    .setSingleChoiceItems(arrayOf("简洁默认", "霁珑 · 星辰图书馆"), if (store.jilongTheme) 1 else 0) { d, index ->
+                    .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), choices.indexOf(store.theme)) { d, index ->
                         d.dismiss()
-                        val chosen = index == 1
-                        if (store.jilongTheme != chosen) { store.jilongTheme = chosen; recreate() }
+                        val chosen = choices[index]
+                        if (store.theme != chosen) { store.theme = chosen; recreate() }
                     }.setNegativeButton("取消", null).show()
                 true
             }

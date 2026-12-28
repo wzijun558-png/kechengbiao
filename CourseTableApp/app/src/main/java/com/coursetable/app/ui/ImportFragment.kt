@@ -39,14 +39,40 @@ class ImportFragment : Fragment() {
         val s = pending ?: return
         if (!isAdded) return
         val d = s.week1Monday
-        DatePickerDialog(requireContext(), { _, y, m, day ->
-            val monday = TermDates.mondayOf(LocalDate.of(y, m + 1, day))
+        fun accept(monday: LocalDate) {
             pending = s.copy(week1Monday = monday)
             dateConfirmed = true
             root?.findViewById<TextView>(R.id.startLabel)?.text = "第一周周一：$monday（已确认）"
             onSelected?.invoke()
+        }
+        DatePickerDialog(requireContext(), { _, y, m, day ->
+            accept(TermDates.mondayOf(LocalDate.of(y, m + 1, day)))
         }, d.year, d.monthValue - 1, d.dayOfMonth).apply {
             setTitle("核对学期第 1 周周一")
+            setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "按今天教学周换算") { _, _ ->
+                val input = android.widget.EditText(requireContext()).apply {
+                    hint = "今天是第几教学周"
+                    inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                    isSingleLine = true
+                }
+                val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("知道今天是第几周？")
+                    .setMessage("以手机今天的日期（" + LocalDate.now() + "）反推第一周周一，仅当今天确实属于这个学期时使用。")
+                    .setView(input).setNegativeButton("取消", null)
+                    .setPositiveButton("换算并确认", null).create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                        val week = input.text.toString().toIntOrNull()
+                        if (week == null || week !in 1..s.weekCount.coerceIn(1,60)) {
+                            input.error = "请输入有效教学周（1-" + s.weekCount + "）"
+                            return@setOnClickListener
+                        }
+                        dialog.dismiss()
+                        accept(TermDates.startFromKnownWeek(LocalDate.now(), week))
+                    }
+                }
+                dialog.show()
+            }
         }.show()
     }
 
@@ -128,7 +154,10 @@ class ImportFragment : Fragment() {
                 v.findViewById<View>(R.id.btnPick).isEnabled = true
                 result.onSuccess { outcome ->
                     val old = act.store.savedSchedules().firstOrNull { TermDates.termOf(it.schedule.termLabel) != null && TermDates.termOf(it.schedule.termLabel) == TermDates.termOf(outcome.schedule.termLabel) }?.schedule ?: act.currentSchedule()
-                    val suggestion = TermDates.suggest(outcome.schedule.termLabel, old?.termLabel, old?.week1Monday ?: act.store.termStart)
+                    val suggestion = TermDates.suggest(
+                        outcome.schedule.termLabel, old?.termLabel, old?.week1Monday ?: act.store.termStart,
+                        sourceText = outcome.schedule.titleLines.joinToString("\n") + "\n" + outcome.schedule.comment
+                    )
                     val sameTerm = old != null && TermDates.termOf(old.termLabel) != null &&
                         TermDates.termOf(old.termLabel) == TermDates.termOf(outcome.schedule.termLabel)
                     val hasTimes = com.coursetable.app.engine.TimeText.parsePairs(outcome.schedule.comment).isNotEmpty()
@@ -139,10 +168,11 @@ class ImportFragment : Fragment() {
                     pending = s
                     pendingName = displayName
                     pendingNote = suggestion.note
+                    dateConfirmed = !suggestion.needsConfirmation
                     val startLabel = v.findViewById<TextView>(R.id.startLabel)
                     startLabel.text = "第一周周一：${suggestion.monday}（点击核对）\n${suggestion.note}"
                     startLabel.visibility = View.VISIBLE
-                    status.text = "解析成功，请核对日期"
+                    status.text = if (dateConfirmed) "解析成功，可直接导入" else "解析成功，请核对日期"
                     val unparsed = s.entries.count {
                         it.unparsedWeekTokens || (it.hasWeekAnnotation && it.weekSet.isEmpty())
                     }

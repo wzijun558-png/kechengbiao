@@ -125,7 +125,7 @@ class MonthCalendarView @JvmOverloads constructor(
             val isSel = date == selected
 
             if (isToday) {
-                paintTodayBg.color = ContextCompat.getColor(context, R.color.brand_light)
+                paintTodayBg.color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, ContextCompat.getColor(context, R.color.brand_light))
                 canvas.drawCircle(cx, y0 + dp(14f), dp(13f), paintTodayBg)
             }
             // 非学期内日期弱化

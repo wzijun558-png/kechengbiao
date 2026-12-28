@@ -32,7 +32,9 @@ class Store(context: Context) {
         private const val KEY_AUTO_UPDATE_DAY = "auto_update_day"
         private const val KEY_RINGTONE = "alarm_ringtone"
         private const val KEY_RINGTONE_NAME = "alarm_ringtone_name"
-        private const val KEY_THEME = "theme_jilong"
+        private const val KEY_LEGACY_THEME = "theme_jilong"
+        private const val KEY_THEME = "appearance_theme_v2"
+        private const val KEY_JILONG_UNLOCKED = "jilong_unlocked_v2"
     }
 
     fun schedule(): Schedule? {
@@ -71,9 +73,20 @@ class Store(context: Context) {
         ed.apply()
     }
 
-    var jilongTheme: Boolean
-        get() = sp.getBoolean(KEY_THEME, false)
-        set(v) = sp.edit().putBoolean(KEY_THEME, v).apply()
+    val jilongUnlocked: Boolean get() = sp.getBoolean(KEY_JILONG_UNLOCKED, false)
+    fun unlockJilong() {
+        sp.edit().putBoolean(KEY_JILONG_UNLOCKED, true).apply()
+    }
+
+    var theme: com.coursetable.app.engine.ThemeChoice
+        get() = com.coursetable.app.engine.ThemeChoice.restore(
+            sp.getString(KEY_THEME, null), sp.getBoolean(KEY_LEGACY_THEME, false), jilongUnlocked
+        )
+        set(value) {
+            if (value in com.coursetable.app.engine.ThemeChoice.available(jilongUnlocked)) {
+                sp.edit().putString(KEY_THEME, value.name).apply()
+            }
+        }
 
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)
 

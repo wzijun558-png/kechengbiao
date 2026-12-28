@@ -23,8 +23,8 @@ android {
         applicationId = "com.coursetable.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 9
+        versionName = "1.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -41,8 +41,8 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".beta"
-            versionNameSuffix = "-beta1"
+            applicationIdSuffix = ".beta2"
+            versionNameSuffix = "-beta2"
             resValue("string", "app_name", "课程表 · 测试版")
         }
         release {
@@ -66,6 +66,7 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -77,5 +78,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
     testImplementation("org.json:json:20240303")
 }

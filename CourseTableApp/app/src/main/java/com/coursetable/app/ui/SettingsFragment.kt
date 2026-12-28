@@ -361,13 +361,78 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        rowAbout.setOnClickListener {
+        v.findViewById<View>(R.id.rowTestNotification).setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
+                .setTitle("通知自检")
+                .setMessage("立即发送一条测试提醒，不修改课表或日历。闹铃式测试可能响铃，请先确认周围环境合适。")
+                .setItems(arrayOf("普通消息测试", "闹铃式测试")) { _, index ->
+                    val ok = DailyReminder.postTest(requireContext(), index == 1)
+                    Toast.makeText(requireContext(), if (ok) "已提交测试通知，请下拉查看" else "系统阻止通知，请在应用通知权限中开启对应频道", Toast.LENGTH_LONG).show()
+                }.setNegativeButton("取消", null).show()
+        }
+
+        rowAbout.setOnClickListener {
+            val box = android.widget.LinearLayout(requireContext()).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, pad)
+            }
+            val explanation = TextView(requireContext()).apply {
+                text = getString(R.string.time_rule)
+                textSize = 14f
+            }
+            val version = TextView(requireContext()).apply {
+                text = "课程表 v" + com.coursetable.app.BuildConfig.VERSION_NAME
+                textSize = 16f
+                setPadding(0, 24, 0, 24)
+                isClickable = true
+            }
+            box.addView(explanation)
+            box.addView(version)
+            val about = MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.pref_about)
-                .setMessage(getString(R.string.time_rule) + "\n\n课程表 v" +
-                    com.coursetable.app.BuildConfig.VERSION_NAME)
-                .setPositiveButton("好", null)
-                .show()
+                .setView(box)
+                .setPositiveButton("好", null).create()
+            var taps = 0
+            var lastTap = 0L
+            version.setOnClickListener {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastTap > 2000L) taps = 0
+                lastTap = now
+                if (++taps >= 7) {
+                    taps = 0
+                    about.dismiss()
+                    if (store.jilongUnlocked) {
+                        Toast.makeText(requireContext(), "星辰图书馆的门已经开启", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val input = android.widget.EditText(requireContext()).apply {
+                            hint = "输入图书馆的约定"
+                            inputType = android.text.InputType.TYPE_CLASS_TEXT
+                            isSingleLine = true
+                        }
+                        val secret = MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("星辰图书馆 · 访客验证")
+                            .setMessage("只有知晓约定的人，才能点亮这盏灯。")
+                            .setView(input).setNegativeButton("离开", null)
+                            .setPositiveButton("解锁", null).create()
+                        secret.setOnShowListener {
+                            secret.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                                if (!com.coursetable.app.engine.ThemeChoice.acceptsKey(input.text.toString())) {
+                                    input.error = "约定不符，再想一想"
+                                } else {
+                                    store.unlockJilong()
+                                    store.theme = com.coursetable.app.engine.ThemeChoice.JILONG
+                                    secret.dismiss()
+                                    Toast.makeText(requireContext(), "霁珑已为你留灯", Toast.LENGTH_LONG).show()
+                                    act.recreate()
+                                }
+                            }
+                        }
+                        secret.show()
+                    }
+                }
+            }
+            about.show()
         }
 
         refreshTexts()

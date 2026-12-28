@@ -11,6 +11,50 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
+    <style name="Theme.CourseTable.Lilac" parent="Theme.CourseTable">
+        <item name="colorPrimary">#74639C</item>
+        <item name="colorPrimaryContainer">#EEE7FA</item>
+        <item name="colorOnPrimaryContainer">#483662</item>
+        <item name="colorSecondary">#74639C</item>
+        <item name="colorSecondaryContainer">#EDE2F7</item>
+        <item name="colorSurface">#FBF8FE</item>
+        <item name="android:windowBackground">#FBF8FE</item>
+        <item name="android:statusBarColor">#FBF8FE</item>
+    </style>
+
+    <style name="Theme.CourseTable.Mint" parent="Theme.CourseTable">
+        <item name="colorPrimary">#2B7869</item>
+        <item name="colorPrimaryContainer">#D9EEE6</item>
+        <item name="colorOnPrimaryContainer">#164F46</item>
+        <item name="colorSecondary">#2E7569</item>
+        <item name="colorSecondaryContainer">#D2EAE2</item>
+        <item name="colorSurface">#F5FCF9</item>
+        <item name="android:windowBackground">#F5FCF9</item>
+        <item name="android:statusBarColor">#F5FCF9</item>
+    </style>
+
+    <style name="Theme.CourseTable.Rose" parent="Theme.CourseTable">
+        <item name="colorPrimary">#A34F70</item>
+        <item name="colorPrimaryContainer">#F9DCE7</item>
+        <item name="colorOnPrimaryContainer">#71314A</item>
+        <item name="colorSecondary">#A34F70</item>
+        <item name="colorSecondaryContainer">#FAE2EB</item>
+        <item name="colorSurface">#FFF7FA</item>
+        <item name="android:windowBackground">#FFF7FA</item>
+        <item name="android:statusBarColor">#FFF7FA</item>
+    </style>
+
+    <style name="Theme.CourseTable.Amber" parent="Theme.CourseTable">
+        <item name="colorPrimary">#8D651D</item>
+        <item name="colorPrimaryContainer">#FBE8B9</item>
+        <item name="colorOnPrimaryContainer">#5F420A</item>
+        <item name="colorSecondary">#8D651D</item>
+        <item name="colorSecondaryContainer">#F6E5C5</item>
+        <item name="colorSurface">#FFF9EE</item>
+        <item name="android:windowBackground">#FFF9EE</item>
+        <item name="android:statusBarColor">#FFF9EE</item>
+    </style>
+
     <style name="Theme.CourseTable.Jilong" parent="Theme.CourseTable">
         <item name="colorPrimary">#62568B</item>
         <item name="colorOnPrimary">#FFFFFF</item>
