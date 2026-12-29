@@ -91,8 +91,8 @@ object CalendarSync {
     @Throws(SyncException::class)
     @Synchronized
     fun resync(context: Context, schedule: Schedule, leadMin: Int) {
-        removeAll(context)
         val calId = findWritableCalendar(context)
+        removeAll(context)
         val cr = context.contentResolver
         val zone = ZoneId.systemDefault()
         val inserted = ArrayList<Long>()

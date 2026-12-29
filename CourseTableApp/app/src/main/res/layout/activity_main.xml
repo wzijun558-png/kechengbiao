@@ -32,7 +32,7 @@
             android:adjustViewBounds="true"
             android:maxHeight="156dp"
             android:scaleType="fitCenter"
-            android:src="@drawable/jilong_header"
+            android:id="@+id/jilongHeaderImage"
             android:contentDescription="星辰图书馆，白龙贤者霁珑" />
         <LinearLayout
             android:layout_width="match_parent"
@@ -48,7 +48,7 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:src="@drawable/jilong_ornament"
+                    android:id="@+id/jilongOrnament"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:layout_width="match_parent"
@@ -83,7 +83,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
-            android:src="@drawable/jilong_scene"
             android:importantForAccessibility="no"
             android:visibility="gone" />
         <View

@@ -119,7 +119,7 @@ class SettingsFragment : Fragment() {
         fun syncNotifications() {
             if (!store.notifyEnabled) {
                 DailyReminder.cancel(requireContext())
-                Thread { CalendarSync.reconcile(act.applicationContext) }.start()
+                Thread { runCatching { CalendarSync.reconcile(act.applicationContext) } }.start()
                 refreshCalSyncRow()
                 return
             }
@@ -138,7 +138,7 @@ class SettingsFragment : Fragment() {
                     REQ_CALENDAR
                 )
             } else {
-                Thread { CalendarSync.reconcile(act.applicationContext) }.start()
+                Thread { runCatching { CalendarSync.reconcile(act.applicationContext) } }.start()
                 DailyReminder.reschedule(requireContext())
                 refreshCalSyncRow()
             }

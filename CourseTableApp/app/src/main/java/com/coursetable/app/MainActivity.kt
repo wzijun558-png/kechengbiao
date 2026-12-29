@@ -59,6 +59,11 @@ class MainActivity : AppCompatActivity() {
         for (id in intArrayOf(R.id.jilongBanner, R.id.jilongScene, R.id.jilongSceneScrim, R.id.jilongSceneBorder)) {
             findViewById<View>(id).visibility = if (exclusive) View.VISIBLE else View.GONE
         }
+        if (exclusive) {
+            findViewById<android.widget.ImageView>(R.id.jilongHeaderImage).setImageResource(R.drawable.jilong_header)
+            findViewById<android.widget.ImageView>(R.id.jilongScene).setImageResource(R.drawable.jilong_scene)
+            findViewById<android.widget.ImageView>(R.id.jilongOrnament).setImageResource(R.drawable.jilong_ornament)
+        }
 
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)

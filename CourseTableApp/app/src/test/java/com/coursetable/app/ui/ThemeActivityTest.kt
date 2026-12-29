@@ -22,11 +22,18 @@ class ThemeActivityTest {
         assertEquals(ThemeChoice.DEFAULT, store.theme)
         val before = Robolectric.buildActivity(MainActivity::class.java).setup()
         assertEquals(View.GONE, before.get().findViewById<View>(R.id.jilongBanner).visibility)
+        assertEquals(View.GONE, before.get().findViewById<View>(R.id.jilongScene).visibility)
+        assertNull(before.get().findViewById<android.widget.ImageView>(R.id.jilongHeaderImage).drawable)
+        assertNull(before.get().findViewById<android.widget.ImageView>(R.id.jilongScene).drawable)
         before.pause().stop().destroy()
         store.unlockJilong()
         store.theme = ThemeChoice.JILONG
         val after = Robolectric.buildActivity(MainActivity::class.java).setup()
         assertEquals(View.VISIBLE, after.get().findViewById<View>(R.id.jilongBanner).visibility)
+        assertEquals(View.VISIBLE, after.get().findViewById<View>(R.id.jilongScene).visibility)
+        assertNotNull(after.get().findViewById<android.widget.ImageView>(R.id.jilongHeaderImage).drawable)
+        assertNotNull(after.get().findViewById<android.widget.ImageView>(R.id.jilongScene).drawable)
+        assertNotNull(after.get().findViewById<android.widget.ImageView>(R.id.jilongOrnament).drawable)
         after.pause().stop().destroy()
     }
 }
