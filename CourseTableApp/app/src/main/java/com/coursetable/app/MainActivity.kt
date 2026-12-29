@@ -10,6 +10,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import com.coursetable.app.engine.JilongWardrobeGroup
 import com.coursetable.app.ui.JilongZoomImageView
+import com.coursetable.app.ui.JilongGalleryHold
 import com.coursetable.app.model.CourseEntry
 import com.coursetable.app.model.courseDisplayName
 import com.coursetable.app.model.WEEKDAY_SHORT
@@ -479,6 +480,14 @@ class MainActivity : AppCompatActivity() {
     private fun refreshJilongAppearance() {
         val look = JilongLook.active(store) ?: return
         val outfit = look.outfit
+        findViewById<View>(R.id.jilongBanner).background=GradientDrawable().apply {
+            setColor(look.primary);cornerRadius=10f*resources.displayMetrics.density
+            setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1),look.frame)
+        }
+        findViewById<View>(R.id.jilongBannerTextPanel).background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(ColorUtils.setAlphaComponent(look.primary,235),ColorUtils.setAlphaComponent(look.primary,180),ColorUtils.setAlphaComponent(look.primary,80))).apply { cornerRadius=6f*resources.displayMetrics.density }
+        findViewById<TextView>(R.id.jilongBannerTitle).setTextColor(look.surface)
+        findViewById<TextView>(R.id.jilongOutfitCaption).setTextColor(look.surface)
         findViewById<ImageView>(R.id.jilongHeaderImage).apply {
             setImageResource(look.bannerRes)
             contentDescription = "霁珑 · " + outfit.title
@@ -636,10 +645,33 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.rgb(72,59,85))
             setOnClickListener { dialog.dismiss() }
         }
-        root.addView(close,LinearLayout.LayoutParams(-1,-2))
+        val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        bar.addView(close,LinearLayout.LayoutParams(0,-2,1f))
+        root.addView(bar,LinearLayout.LayoutParams(-1,-2))
         val full=JilongZoomImageView(this).apply {
+            id=R.id.jilongFullArtImage
             setImageResource(res)
             contentDescription=title
+        }
+        if(JilongLook.active(store)==JilongLook.WEDDING_CHINESE && res==JilongLook.WEDDING_CHINESE.bannerRes) {
+            val jade=ImageView(this).apply {
+                id=R.id.jilongGalleryJade
+                setImageResource(R.drawable.jilong_ornament)
+                contentDescription="翡翠饰坠"
+                scaleType=ImageView.ScaleType.FIT_CENTER
+                isClickable=true;isFocusable=true
+            }
+            val dp=(48f*resources.displayMetrics.density).toInt()
+            bar.addView(jade,LinearLayout.LayoutParams(dp,dp))
+            var alternate=false
+            val hold=JilongGalleryHold(jade) {
+                if(dialog.isShowing && JilongLook.active(store)==JilongLook.WEDDING_CHINESE) {
+                    alternate=!alternate
+                    full.setImageResource(if(alternate) R.drawable.jilong_wedding_chinese_light else res)
+                    full.resetFit()
+                }
+            }
+            dialog.setOnDismissListener { hold.cancel() }
         }
         root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)
