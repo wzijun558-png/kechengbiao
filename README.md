@@ -1,6 +1,6 @@
 # 课程表 App
 
-当前源码：2.0 正式版（versionCode 11）。[2.0 更新内容](docs/正式版-2.0.md)与[签名发布流程](docs/更新发布流程.md)。正式下载安装入口以已经发布且验证签名的 GitHub Releases 资产及 update.json 为准；下面保留历史项目设计记录。
+当前源码：2.0 正式版（versionCode 11）。[2.0 更新内容](docs/正式版-2.0.md)与[签名发布流程](docs/更新发布流程.md)。[下载 2.0 正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.0/course-table-2.0.apk) · [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.0)。与原正式版签名一致，可覆盖升级；下面保留历史项目设计记录。
 
 ## 历史设计记录
 
@@ -20,7 +20,7 @@
 1. 本轮交付 **真实 debug APK 安装包**（本机联网下载 JDK17 + Android SDK + Gradle 编译）。
 2. 学期第 1 周周一 = **2026-08-31**（可在 App 设置内修改）。
 3. 通知：**锁屏可见**；用户可任选「**时钟（本机闹钟）**」或「**手机日历（同步系统日历）**」作为提醒方式（默认 07:30 / 课前 10 分钟，App 内可调）。
-4. 联网自检测更新：启动时每日一次 + 设置内「检查更新」；更新清单为远端 JSON。**当前版本 1.0（versionCode 1）**。
+4. 联网自检测更新：启动时每日一次 + 设置内「检查更新」；更新清单为远端 JSON。**初始历史版本 1.0（versionCode 1）**。
 5. **不内置任何示例数据/演示**：App 打开为空，仅支持导入 **.xls / .xlsx**；姓名/班级/院系等随导入文件内容展示。
 6. demo-web 保留为 UI 预览参考（其中 JSON 导入仅为浏览器预览便利，正式 App 不受支持）。
 
@@ -35,8 +35,7 @@
 - “避免无意义重复”：源文件中“同一课程文本逐小节重复/每天每格重复”的写法，App 自动竖向合并为整块并按周过滤（如第 17 周劳动课仅在当周显示为完整色块）。
 
 ## 安装
-可直接安装：`课程表App-debug.apk`（仓库根目录，≈6.69 MB，debug 签名，版本 1.0）；
-源码产物路径 `CourseTableApp/app/build/outputs/apk/debug/app-debug.apk`。
+安装包：[course-table-2.0.apk](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.0/course-table-2.0.apk)。正式版包名 `com.coursetable.app`，支持原正式版覆盖升级；独立 Beta 应用的数据不会自动迁移。
 
 ## 测试
 Android 工程内置 JVM 单测（真实 xls/xlsx 解析一致性、周次解析、日期边界、仅 .xls/.xlsx 校验），**本机已全部通过（15/15）**：
