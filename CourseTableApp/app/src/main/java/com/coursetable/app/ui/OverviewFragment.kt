@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.ImageView
+import com.coursetable.app.engine.JilongOutfit
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -32,6 +34,13 @@ class OverviewFragment : Fragment() {
     ): View {
         val v = inflater.inflate(R.layout.fragment_overview, container, false)
         root = v
+        val act = activity as? MainActivity
+        if (act != null && JilongOutfit.canOpen(act.store.jilongUnlocked, act.store.theme)) {
+            v.findViewById<ImageView>(R.id.overviewJilong).apply {
+                setImageResource(R.drawable.jilong_chibi)
+                visibility = View.VISIBLE
+            }
+        }
         val list = v.findViewById<RecyclerView>(R.id.ovList)
         list.layoutManager = LinearLayoutManager(requireContext())
         adapter = OverviewAdapter()

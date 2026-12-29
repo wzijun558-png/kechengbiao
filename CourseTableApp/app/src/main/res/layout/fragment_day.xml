@@ -84,14 +84,39 @@
             android:padding="10dp"
             android:scrollbars="vertical" />
 
-        <TextView
-            android:id="@+id/dayEmpty"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:textColor="@color/ink_3"
-            android:textSize="14sp"
-            android:visibility="gone" />
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/dayEmptyPanel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="10dp"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/dayJilong"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                app:layout_constraintWidth_percent="0.65"
+                app:layout_constraintWidth_max="220dp"
+                app:layout_constraintHeight_percent="0.50"
+                app:layout_constraintHeight_max="220dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toTopOf="@id/dayEmpty"
+                app:layout_constraintVertical_chainStyle="packed" />
+            <TextView
+                android:id="@+id/dayEmpty"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="14sp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/dayJilong"
+                app:layout_constraintBottom_toBottomOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </FrameLayout>
 </LinearLayout>

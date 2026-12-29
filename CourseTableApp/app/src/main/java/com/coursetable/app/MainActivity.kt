@@ -60,16 +60,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         CrashCatcher.install(applicationContext)
         setContentView(R.layout.activity_main)
-        val exclusive = store.theme == com.coursetable.app.engine.ThemeChoice.JILONG
+        val exclusive = JilongOutfit.canOpen(store.jilongUnlocked, store.theme)
         for (id in intArrayOf(R.id.jilongBanner, R.id.jilongScene, R.id.jilongSceneScrim, R.id.jilongSceneBorder)) {
             findViewById<View>(id).visibility = if (exclusive) View.VISIBLE else View.GONE
         }
-        if (exclusive && JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
+        if (exclusive) {
             refreshJilongHeader()
             findViewById<ImageView>(R.id.jilongScene).setImageResource(R.drawable.jilong_scene)
             findViewById<ImageView>(R.id.jilongOrnament).apply {
                 setImageResource(R.drawable.jilong_ornament)
-                contentDescription = "星辰翡翠吊坠，开启霁珑的私人衣橱"
+                contentDescription = "星辰翡翠吊坠"
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { showJilongWardrobe() }
@@ -470,6 +470,23 @@ class MainActivity : AppCompatActivity() {
         val preview = panel.findViewById<ImageView>(R.id.wardrobePreview)
         val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
         val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
+        val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
+        val gallery = panel.findViewById<View>(R.id.wardrobeGallery)
+        val portrait = panel.findViewById<ImageView>(R.id.wardrobePortrait)
+        val chibi = panel.findViewById<ImageView>(R.id.wardrobeChibi)
+        galleryButton.setOnClickListener {
+            if (gallery.visibility == View.VISIBLE) {
+                gallery.visibility = View.GONE
+                portrait.setImageDrawable(null)
+                chibi.setImageDrawable(null)
+                galleryButton.text = "展开星辰画册"
+            } else if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
+                portrait.setImageResource(R.drawable.jilong_portrait)
+                chibi.setImageResource(R.drawable.jilong_chibi)
+                gallery.visibility = View.VISIBLE
+                galleryButton.text = "收起星辰画册"
+            }
+        }
         val options = linkedMapOf(
             R.id.wardrobeScholar to JilongOutfit.SCHOLAR,
             R.id.wardrobeSwimwear to JilongOutfit.SWIMWEAR,

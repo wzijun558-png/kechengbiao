@@ -9,8 +9,14 @@
         android:id="@+id/overviewHead"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:padding="14dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
         <TextView
             android:id="@+id/ovTitle"
@@ -26,6 +32,15 @@
             android:layout_marginTop="4dp"
             android:textColor="@color/ink_2"
             android:textSize="12sp" />
+        </LinearLayout>
+        <ImageView
+            android:id="@+id/overviewJilong"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="8dp"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
