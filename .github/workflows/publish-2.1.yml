@@ -1,0 +1,47 @@
+name: Publish Course Table 2.1
+on:
+  push:
+    branches: ['jilong/publish-2.1']
+    paths: ['release-parts/**', '.github/workflows/publish-2.1.yml']
+permissions:
+  contents: write
+concurrency:
+  group: course-table-release-2.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify owner-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find release-parts -maxdepth 1 -type f -name 'part-*' | wc -l)" -eq 29
+          cat release-parts/part-* > course-table-2.1.apk
+          test "$(stat -c%s course-table-2.1.apk)" -eq 11303700
+          echo 'da480a3c01cb6793a5f2d4cf5398158befb216d4d73f85357557e66f49cf4df0  course-table-2.1.apk' | sha256sum --check
+      - name: Publish verified APK as release v2.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite it.'
+            exit 1
+          fi
+          gh release create v2.1 course-table-2.1.apk --repo "$GITHUB_REPOSITORY" --target d5750b8cb36adc20e9cd98f3037387ba5e0217e3 --title '课程表 2.1 正式版' --notes '主题视觉、紧凑布局及插画优化，保留课程导入、跨周调课与通知自检。47 项自动化测试通过；原正式版可覆盖升级。' --latest
+      - name: Verify published release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verified
+          gh release download v2.1 --repo "$GITHUB_REPOSITORY" --pattern course-table-2.1.apk --dir verified
+          test "$(stat -c%s verified/course-table-2.1.apk)" -eq 11303700
+          echo 'da480a3c01cb6793a5f2d4cf5398158befb216d4d73f85357557e66f49cf4df0  verified/course-table-2.1.apk' | sha256sum --check
+          gh release view v2.1 --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName,assets
