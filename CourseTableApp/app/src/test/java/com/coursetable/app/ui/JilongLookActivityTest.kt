@@ -12,6 +12,8 @@ import android.widget.ImageView
 import android.widget.RadioGroup
 import android.widget.RadioButton
 import android.widget.ScrollView
+import android.widget.Spinner
+import com.coursetable.app.engine.JilongWardrobeGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 import com.coursetable.app.MainActivity
@@ -36,12 +38,13 @@ import org.robolectric.shadows.ShadowDialog
 class JilongLookActivityTest {
     @Test fun eachLookHasIndependentThemeSceneMotifAndReadableCards() {
         val looks=JilongLook.values().toList()
-        assertEquals(12,looks.size)
-        assertEquals(12,looks.map { it.themeRes }.distinct().size)
-        assertEquals(12,looks.map { it.bannerRes }.distinct().size)
-        assertEquals(12,looks.map { it.sceneRes }.distinct().size)
-        assertEquals(12,looks.map { it.motif }.distinct().size)
-        assertEquals(12,looks.map { CourseStyle.mainColorOf(0,it) }.distinct().size)
+        assertEquals(32,looks.size)
+        assertEquals(32,looks.map { it.themeRes }.distinct().size)
+        assertEquals(32,looks.map { it.bannerRes }.distinct().size)
+        assertEquals(32,looks.map { it.sceneRes }.distinct().size)
+        assertEquals(32,looks.map { Triple(it.frame,it.accent,it.motif) }.distinct().size)
+        assertEquals(20,looks.drop(12).map { it.chibiRes }.distinct().size)
+        assertEquals(32,looks.map { CourseStyle.mainColorOf(0,it) }.distinct().size)
         for (look in looks) {
             val context=ContextThemeWrapper(RuntimeEnvironment.getApplication(),look.themeRes)
             val primary=MaterialColors.getColor(context,com.google.android.material.R.attr.colorPrimary,0)
@@ -83,7 +86,7 @@ class JilongLookActivityTest {
         ctrl.pause().stop().destroy()
     }
 
-    @Test fun allTwelveRadioOptionsReachableAndConfirmedLookReloadsOnNewActivity() {
+    @Test fun allThirtyTwoRadioOptionsReachableAndConfirmedLookReloadsOnNewActivity() {
         val store=Store(RuntimeEnvironment.getApplication())
         store.unlockJilong(); store.theme=ThemeChoice.JILONG;store.jilongOutfit=JilongOutfit.SCHOLAR
         store.notifyEnabled=false
@@ -92,7 +95,7 @@ class JilongLookActivityTest {
         assertTrue(act.findViewById<View>(R.id.jilongOrnament).performClick())
         val dialog=ShadowDialog.getLatestDialog() as AlertDialog
         val radio=dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!
-        assertEquals(12,radio.childCount)
+        assertEquals(32,radio.childCount)
         val scroll=dialog.findViewById<ScrollView>(R.id.wardrobeScroll)!!
         // 显式测量短屏窗口，证明扩展的选项依然通过 ScrollView 到达而不是被裁掉。
         val density=act.resources.displayMetrics.density
@@ -102,9 +105,14 @@ class JilongLookActivityTest {
             View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY))
         scroll.layout(0,0,width,height)
         assertTrue(scroll.getChildAt(0).height>scroll.height)
-        val ids=intArrayOf(R.id.wardrobeScholar,R.id.wardrobeSwimwear,R.id.wardrobePreppy,R.id.wardrobeGown,
-            R.id.wardrobeMaid,R.id.wardrobeQipao,R.id.wardrobeKimono,R.id.wardrobeKnight,
-            R.id.wardrobeWeddingWhite,R.id.wardrobeWeddingChinese,R.id.wardrobeWeddingStar,R.id.wardrobeWeddingBlack)
+        val category=dialog.findViewById<Spinner>(R.id.wardrobeCategory)!!
+        category.setSelection(JilongWardrobeGroup.WEDDING.ordinal)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(4,(0 until radio.childCount).count { radio.getChildAt(it).visibility==View.VISIBLE })
+        category.setSelection(JilongWardrobeGroup.ALL.ordinal)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(32,(0 until radio.childCount).count { radio.getChildAt(it).visibility==View.VISIBLE })
+        val ids=(0 until radio.childCount).map { radio.getChildAt(it).id }
         val preview=dialog.findViewById<ImageView>(R.id.wardrobePreview)!!
         for((i,id) in ids.withIndex()) {
             assertEquals(JilongOutfit.values()[i].title,dialog.findViewById<RadioButton>(id)!!.text.toString())
@@ -115,12 +123,12 @@ class JilongLookActivityTest {
         assertEquals(JilongOutfit.SCHOLAR,store.jilongOutfit)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(JilongOutfit.WEDDING_BLACK,Store(RuntimeEnvironment.getApplication()).jilongOutfit)
+        assertEquals(JilongOutfit.SCHOLAR_NEW,Store(RuntimeEnvironment.getApplication()).jilongOutfit)
         val next=Robolectric.buildActivity(MainActivity::class.java).setup()
         val a=next.get()
-        assertEquals(JilongLook.WEDDING_BLACK,(a.findViewById<View>(R.id.jilongSceneBorder).background as JilongFrameDrawable).look)
-        assertEquals(JilongLook.WEDDING_BLACK.primary,(a.findViewById<View>(R.id.toolbar).background as ColorDrawable).color)
-        assertTrue(a.findViewById<ImageView>(R.id.jilongHeaderImage).contentDescription.toString().contains("黑色婚纱"))
+        assertEquals(JilongLook.SCHOLAR_NEW,(a.findViewById<View>(R.id.jilongSceneBorder).background as JilongFrameDrawable).look)
+        assertEquals(JilongLook.SCHOLAR_NEW.primary,(a.findViewById<View>(R.id.toolbar).background as ColorDrawable).color)
+        assertTrue(a.findViewById<ImageView>(R.id.jilongHeaderImage).contentDescription.toString().contains("白金贤者"))
         assertNotNull(a.findViewById<ImageView>(R.id.jilongScene).drawable)
         next.pause().stop().destroy()
         store.theme=ThemeChoice.MINT

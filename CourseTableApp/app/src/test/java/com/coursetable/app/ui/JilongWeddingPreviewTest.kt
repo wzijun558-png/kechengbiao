@@ -45,7 +45,7 @@ class JilongWeddingPreviewTest {
         store.saveSchedule(Schedule(listOf("示例课表"),date,2,"",DEFAULT_WEEKDAY_NAMES,courses),"synthetic-preview")
         store.selectedDate=date
         val output=File("build/jilong-previews").apply { mkdirs() }
-        File(output,"README.txt").writeText("2.2 Android framework native rendering (Robolectric SDK 32), synthetic sample courses, not a phone/emulator screenshot. Each weekly/free-day view is actual MainActivity at 360x780dp.\n")
+        File(output,"README.txt").writeText("2.3 Android framework native rendering (Robolectric SDK 32), synthetic sample courses, not a phone/emulator screenshot. Each weekly/free-day view is actual MainActivity at 360x780dp.\n")
         val outfits=listOf(JilongOutfit.WEDDING_WHITE,JilongOutfit.WEDDING_CHINESE,JilongOutfit.WEDDING_STAR,JilongOutfit.WEDDING_BLACK)
         for (outfit in outfits) {
             store.jilongOutfit=outfit
