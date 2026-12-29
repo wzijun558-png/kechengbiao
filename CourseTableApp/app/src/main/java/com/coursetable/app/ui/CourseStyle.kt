@@ -25,20 +25,21 @@ object CourseStyle {
     fun indexOf(map: Map<String, Int>, key: String): Int = map[key] ?: fallbackIndex(key)
 
     /** 便捷：主色。 */
-    fun mainOf(map: Map<String, Int>, key: String): Int = mainColorOf(indexOf(map, key))
+    fun mainOf(map: Map<String, Int>, key: String, look: JilongLook? = null): Int = mainColorOf(indexOf(map, key), look)
 
     /** 便捷：卡片浅底。 */
-    fun bgOf(map: Map<String, Int>, key: String): Int = bgColorOf(indexOf(map, key))
+    fun bgOf(map: Map<String, Int>, key: String, look: JilongLook? = null): Int = bgColorOf(indexOf(map, key), look)
 
     /** 主色：色相按索引推进，饱和度/明度取中高，醒目但不刺眼。 */
-    fun mainColorOf(index: Int): Int {
-        val hue = ((index * 137.508f) % 360f + 360f) % 360f
-        return Color.HSVToColor(floatArrayOf(hue, 0.60f, 0.82f))
+    fun mainColorOf(index: Int, look: JilongLook? = null): Int {
+        val hue = ((index * 137.508f + (look?.hueOffset ?: 0f)) % 360f + 360f) % 360f
+        return Color.HSVToColor(floatArrayOf(hue, if(look==null) .60f else .65f, if(look==null) .82f else .76f))
     }
 
     /** 卡片浅底：同色相的柔和底色（衬深色文字，整体保持简洁）。 */
-    fun bgColorOf(index: Int): Int {
-        val hue = ((index * 137.508f) % 360f + 360f) % 360f
-        return Color.HSVToColor(floatArrayOf(hue, 0.22f, 0.99f))
+    fun bgColorOf(index: Int, look: JilongLook? = null): Int {
+        val hue = ((index * 137.508f + (look?.hueOffset ?: 0f)) % 360f + 360f) % 360f
+        val base=Color.HSVToColor(floatArrayOf(hue, 0.22f, 0.99f))
+        return look?.cardWash(base) ?: base
     }
 }

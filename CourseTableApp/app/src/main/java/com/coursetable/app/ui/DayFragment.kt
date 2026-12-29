@@ -41,7 +41,7 @@ class DayFragment : Fragment() {
         root = v
         val list = v.findViewById<RecyclerView>(R.id.dayList)
         list.layoutManager = LinearLayoutManager(requireContext())
-        adapter = DayAdapter()
+        adapter = DayAdapter(JilongLook.active(requireContext()))
         list.adapter = adapter
 
         v.findViewById<View>(R.id.btnPrevDay).setOnClickListener { moveDay(-1) }
@@ -122,7 +122,7 @@ class DayFragment : Fragment() {
         }
     }
 
-    private class DayAdapter : RecyclerView.Adapter<DayAdapter.Holder>() {
+    private class DayAdapter(private val look: JilongLook?) : RecyclerView.Adapter<DayAdapter.Holder>() {
         private val items = ArrayList<CourseEntry>()
         private var colors: Map<String, Int> = emptyMap()
         var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
@@ -148,7 +148,12 @@ class DayFragment : Fragment() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val e = items[position]
             val key = Schedule.courseKey(e.name, e.teacher)
-            holder.strip.setBackgroundColor(CourseStyle.mainOf(colors, key))
+            holder.strip.setBackgroundColor(CourseStyle.mainOf(colors, key,look))
+            if (look != null) {
+                val card = holder.itemView as com.google.android.material.card.MaterialCardView
+                card.setCardBackgroundColor(CourseStyle.bgOf(colors,key,look))
+                card.strokeColor=look.gridLine()
+            }
             holder.name.text = courseDisplayName(e)
             val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, pairs)
             holder.time.text = if (range.isNotEmpty()) "$label  $range" else label

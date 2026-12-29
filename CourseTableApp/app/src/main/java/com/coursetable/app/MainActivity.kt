@@ -1,6 +1,13 @@
 package com.coursetable.app
 
 import android.Manifest
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.widget.FrameLayout
+import androidx.core.graphics.ColorUtils
+import com.coursetable.app.ui.JilongLook
+import com.coursetable.app.ui.JilongFrameDrawable
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -54,7 +61,7 @@ class MainActivity : AppCompatActivity() {
             com.coursetable.app.engine.ThemeChoice.MINT -> R.style.Theme_CourseTable_Mint
             com.coursetable.app.engine.ThemeChoice.ROSE -> R.style.Theme_CourseTable_Rose
             com.coursetable.app.engine.ThemeChoice.AMBER -> R.style.Theme_CourseTable_Amber
-            com.coursetable.app.engine.ThemeChoice.JILONG -> R.style.Theme_CourseTable_Jilong
+            com.coursetable.app.engine.ThemeChoice.JILONG -> JilongLook.active(store)?.themeRes ?: R.style.Theme_CourseTable
             else -> R.style.Theme_CourseTable
         })
         super.onCreate(savedInstanceState)
@@ -65,8 +72,7 @@ class MainActivity : AppCompatActivity() {
             findViewById<View>(id).visibility = if (exclusive) View.VISIBLE else View.GONE
         }
         if (exclusive) {
-            refreshJilongHeader()
-            findViewById<ImageView>(R.id.jilongScene).setImageResource(R.drawable.jilong_scene)
+            refreshJilongAppearance()
             findViewById<ImageView>(R.id.jilongOrnament).apply {
                 setImageResource(R.drawable.jilong_ornament)
                 contentDescription = "星辰翡翠吊坠"
@@ -128,6 +134,11 @@ class MainActivity : AppCompatActivity() {
             else -> R.id.tab_week
         }
         initNavFlag = false
+        when(savedInstanceState?.getString("subTag")) {
+            OverviewFragment.TAG -> openOverview()
+            SettingsFragment.TAG -> openSettings()
+            ImportFragment.TAG -> openImport()
+        }
         // 不弹“欢迎/导入”对话框（避免与课表界面重叠）；导入入口：周课表空白页中央按钮 + ☰ 菜单
         // 联网自检测更新（每日最多一次，仅在有新版本时提示）
         autoCheckUpdate()
@@ -171,6 +182,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("tag", currentTag)
+        outState.putString("subTag",activeSubTag)
         super.onSaveInstanceState(outState)
     }
 
@@ -446,21 +458,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- hidden Jilong wardrobe ----------
-    private fun wardrobeImage(outfit: JilongOutfit): Int = when (outfit) {
-        JilongOutfit.SCHOLAR -> R.drawable.jilong_header
-        JilongOutfit.SWIMWEAR -> R.drawable.jilong_swimwear
-        JilongOutfit.PREPPY -> R.drawable.jilong_preppy
-        JilongOutfit.GOWN -> R.drawable.jilong_gown
-    }
+    private fun wardrobeImage(outfit: JilongOutfit): Int = JilongLook.of(outfit).bannerRes
 
-    private fun refreshJilongHeader() {
-        if (!JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) return
-        val outfit = store.jilongOutfit
+    /** 背景及边框随衣装更新；全局 Material 颜色由同一套主题资源在重建时应用。 */
+    private fun refreshJilongAppearance() {
+        val look = JilongLook.active(store) ?: return
+        val outfit = look.outfit
         findViewById<ImageView>(R.id.jilongHeaderImage).apply {
-            setImageResource(wardrobeImage(outfit))
+            setImageResource(look.bannerRes)
             contentDescription = "霁珑 · " + outfit.title
         }
+        findViewById<TextView>(R.id.jilongBannerTitle).text = "✦ 霁珑 · " + look.sceneTitle
         findViewById<TextView>(R.id.jilongOutfitCaption).text = "白龙贤者 · " + outfit.subtitle
+        findViewById<ImageView>(R.id.jilongScene).setImageResource(look.sceneRes)
+        findViewById<View>(R.id.contentShell).setBackgroundColor(look.surface)
+        findViewById<View>(R.id.jilongSceneScrim).background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(ColorUtils.setAlphaComponent(look.surface,200),
+                ColorUtils.setAlphaComponent(look.surface,164),
+                ColorUtils.setAlphaComponent(look.surface,198))
+        )
+        findViewById<View>(R.id.jilongSceneBorder).background =
+            JilongFrameDrawable(look,resources.displayMetrics.density)
+        val container = findViewById<View>(R.id.container)
+        val inset = (9f * resources.displayMetrics.density + .5f).toInt()
+        val lp = container.layoutParams as FrameLayout.LayoutParams
+        lp.setMargins(inset,inset,inset,inset)
+        container.layoutParams=lp
+        findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar).setBackgroundColor(look.primary)
+        val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
+        val colors = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),
+            intArrayOf(look.primary,look.dimmedInk()))
+        nav.itemIconTintList=colors
+        nav.itemTextColor=colors
     }
 
     /** 私人入口只挂在已解锁且正在使用专属主题时可见的翡翠星坠。 */
@@ -491,13 +521,25 @@ class MainActivity : AppCompatActivity() {
             R.id.wardrobeScholar to JilongOutfit.SCHOLAR,
             R.id.wardrobeSwimwear to JilongOutfit.SWIMWEAR,
             R.id.wardrobePreppy to JilongOutfit.PREPPY,
-            R.id.wardrobeGown to JilongOutfit.GOWN
+            R.id.wardrobeGown to JilongOutfit.GOWN,
+            R.id.wardrobeMaid to JilongOutfit.MAID,
+            R.id.wardrobeQipao to JilongOutfit.QIPAO,
+            R.id.wardrobeKimono to JilongOutfit.KIMONO,
+            R.id.wardrobeKnight to JilongOutfit.KNIGHT
         )
+        options.forEach { (id,outfit) -> panel.findViewById<TextView>(id).text = outfit.title }
+        val previewFrame=panel.findViewById<View>(R.id.wardrobePreviewFrame)
         var selected = store.jilongOutfit
         fun updatePreview(outfit: JilongOutfit) {
             preview.setImageResource(wardrobeImage(outfit))
             preview.contentDescription = "衣橱预览 · " + outfit.title
-            caption.text = outfit.description
+            val look=JilongLook.of(outfit)
+            caption.text = outfit.description + "\n主题场景：" + look.sceneTitle
+            previewFrame.background=GradientDrawable().apply {
+                setColor(look.surface)
+                setStroke((1.5f*resources.displayMetrics.density).toInt().coerceAtLeast(1),look.frame)
+                cornerRadius=8f*resources.displayMetrics.density
+            }
         }
         radio.check(options.entries.first { it.value == selected }.key)
         updatePreview(selected)
@@ -510,9 +552,12 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("确认换装") { _, _ ->
                 if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
-                    store.jilongOutfit = selected
-                    refreshJilongHeader()
-                    Toast.makeText(this, "已换装 · " + selected.subtitle, Toast.LENGTH_SHORT).show()
+                    if(store.jilongOutfit != selected) {
+                        store.jilongOutfit = selected
+                        refreshJilongAppearance()
+                        Toast.makeText(this, "已换装 · " + selected.subtitle, Toast.LENGTH_SHORT).show()
+                        recreate()
+                    }
                 }
             }.show()
     }

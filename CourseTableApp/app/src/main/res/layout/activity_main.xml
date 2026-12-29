@@ -59,6 +59,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:id="@+id/jilongBannerTitle"
                     android:text="✦ 霁珑 · 星辰图书馆"
                     android:textStyle="bold"
                     android:textColor="#F6E5C8"
@@ -106,7 +107,8 @@
             android:id="@+id/jilongSceneBorder"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_margin="3dp"
+            android:clickable="false"
+            android:focusable="false"
             android:background="@drawable/bg_jilong_scene_border"
             android:visibility="gone"
             android:importantForAccessibility="no" />

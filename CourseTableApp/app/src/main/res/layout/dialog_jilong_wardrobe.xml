@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wardrobeScroll"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fillViewport="true"
@@ -12,6 +13,7 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
         <FrameLayout
+            android:id="@+id/wardrobePreviewFrame"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_jilong_banner"
@@ -64,6 +66,34 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="星宴·华章 · 礼服"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeMaid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="午后·甜点女仆"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeQipao"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="玉庭·旗袍"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeKimono"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="鹤灯·和服"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeKnight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="银誓·骑士"
                 android:buttonTint="?attr/colorPrimary" />
         </RadioGroup>
         <com.google.android.material.button.MaterialButton
