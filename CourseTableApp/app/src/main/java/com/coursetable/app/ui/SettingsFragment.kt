@@ -119,7 +119,7 @@ class SettingsFragment : Fragment() {
         fun syncNotifications() {
             if (!store.notifyEnabled) {
                 DailyReminder.cancel(requireContext())
-                Thread { CalendarSync.removeAll(requireContext()) }.start()
+                Thread { CalendarSync.reconcile(act.applicationContext) }.start()
                 refreshCalSyncRow()
                 return
             }
@@ -138,7 +138,7 @@ class SettingsFragment : Fragment() {
                     REQ_CALENDAR
                 )
             } else {
-                Thread { CalendarSync.removeAll(requireContext()) }.start()
+                Thread { CalendarSync.reconcile(act.applicationContext) }.start()
                 DailyReminder.reschedule(requireContext())
                 refreshCalSyncRow()
             }
@@ -448,7 +448,7 @@ class SettingsFragment : Fragment() {
         Toast.makeText(requireContext(), "正在同步到系统日历…", Toast.LENGTH_SHORT).show()
         Thread {
             val msg = runCatching {
-                CalendarSync.resync(requireContext(), schedule, act.store.classLeadMin)
+                CalendarSync.reconcile(act.applicationContext)
                 "已同步 ${CalendarSync.syncedEventCount(requireContext())} 条课程事件到系统日历"
             }.getOrElse { e -> "同步失败：${e.message}" }
             act.runOnUiThread {

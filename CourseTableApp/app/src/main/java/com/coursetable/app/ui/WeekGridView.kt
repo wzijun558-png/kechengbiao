@@ -9,6 +9,8 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.GestureDetector
+import com.coursetable.app.engine.CourseMovePlanner
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.coursetable.app.R
@@ -28,6 +30,14 @@ class WeekGridView @JvmOverloads constructor(
 
     var onDayClick: ((LocalDate) -> Unit)? = null
     var onCourseClick: ((LocalDate, CourseEntry) -> Unit)? = null
+    var onCourseDoubleTap: ((LocalDate, CourseEntry, Int) -> Unit)? = null
+    var onSlotClick: ((LocalDate, Int, CourseEntry?) -> Boolean)? = null
+    private var moveSelection: CourseMovePlanner.Selection? = null
+    private var currentWeek = 1
+    fun showMoveSelection(value: CourseMovePlanner.Selection?) {
+        moveSelection = value
+        invalidate()
+    }
 
     data class DayCol(val dayIdx: Int, val date: LocalDate, val name: String, val isToday: Boolean)
 
@@ -44,11 +54,23 @@ class WeekGridView @JvmOverloads constructor(
     private var lanes = WeekMetrics.LANES
     private val cellPad = dp(2f)
 
+    private val illustrated = com.coursetable.app.data.Store(context).theme == com.coursetable.app.engine.ThemeChoice.JILONG
+    private val surface = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+    private val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, ContextCompat.getColor(context, R.color.brand_light))
+        if (illustrated) alpha = 215
+    }
     private val paintLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.line); strokeWidth = 1f }
     private val paintTodayBg = Paint().apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, ContextCompat.getColor(context, R.color.today_bg)) }
     private val paintSelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, R.color.brand)) }
     private val paintCardBg = Paint(Paint.ANTI_ALIAS_FLAG)
     private val paintAccent = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paintSelection = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#B78A36")
+        style = Paint.Style.STROKE
+        strokeWidth = dp(3f)
+    }
+    private val paintSelectionFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#44F5CB64") }
     private val textSub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink_2) }
     private val textHeadToday = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimaryContainer, ContextCompat.getColor(context, R.color.brand_dark)) }
     private val textHead = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink) }
@@ -67,6 +89,7 @@ class WeekGridView @JvmOverloads constructor(
     ) {
         this.schedule = schedule
         this.selectedDate = selectedDate
+        currentWeek = week
         val entries = schedule?.entries ?: emptyList()
         lanes = maxOf(WeekMetrics.LANES, schedule?.maxUsedSlot() ?: 0)
         val activeByDay = HashMap<Int, MutableList<CourseEntry>>()
@@ -112,11 +135,12 @@ class WeekGridView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawColor(Color.WHITE) // 不透明底，避免下层透出
+        if (!illustrated) canvas.drawColor(surface)
         if (cols.isEmpty()) return
         val w = width.toFloat()
         val colW = colWidth()
         val bodyH = headerH + slotH * lanes
+        canvas.drawRect(0f, 0f, w, headerH, headerPaint)
 
         // 今天列浅色底
         for ((i, c) in cols.withIndex()) {
@@ -144,6 +168,8 @@ class WeekGridView @JvmOverloads constructor(
             val isSel = c.date == selectedDate
             val headPaint = if (c.isToday) textHeadToday else textHead
             headPaint.textSize = dp(13f)
+            headPaint.color = if (c.isToday) com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimaryContainer, ContextCompat.getColor(context, R.color.brand_dark))
+                else ContextCompat.getColor(context, R.color.ink)
             headPaint.isFakeBoldText = true
             headPaint.textAlign = Paint.Align.CENTER
             val yName = headerH / 2f - dp(2f)
@@ -175,6 +201,14 @@ class WeekGridView @JvmOverloads constructor(
                 val y0 = headerH + (entry.startSlot - 1) * slotH + cellPad / 2f
                 val y1 = headerH + entry.endSlot() * slotH - cellPad / 2f
                 drawCourseCard(canvas, entry, x0, y0, x1, y1)
+                val selection = moveSelection
+                if (selection != null && selection.week == currentWeek && selection.entry == entry) {
+                    val sy0 = headerH + (selection.start - 1) * slotH + dp(2f)
+                    val sy1 = headerH + selection.end * slotH - dp(2f)
+                    val selectedRect = RectF(x0 + dp(1f), sy0, x1 - dp(1f), sy1)
+                    canvas.drawRoundRect(selectedRect, dp(5f), dp(5f), paintSelectionFill)
+                    canvas.drawRoundRect(selectedRect, dp(5f), dp(5f), paintSelection)
+                }
             }
         }
     }
@@ -290,33 +324,51 @@ class WeekGridView @JvmOverloads constructor(
         }
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
-            val x = event.x
-            val y = event.y
-            if (y > 0) {
-                val colW = colWidth()
-                val colIdx = ((x - cellPad) / colW).toInt()
-                if (colIdx in cols.indices && x in cellPad..(cellPad + cols.size * colW)) {
-                    val c = cols[colIdx]
-                    val list = entriesByDay[c.dayIdx] ?: emptyList()
-                    var hit: CourseEntry? = null
-                    if (y > headerH) {
-                        for ((entry, track, tracks) in layoutTracks(list)) {
-                            if (entry.startSlot > lanes) continue
-                            val x0 = cellPad + colIdx * colW + track * (colW / tracks) + cellPad / 2f
-                            val x1 = cellPad + colIdx * colW + (track + 1) * (colW / tracks) - cellPad / 2f
-                            val y0 = headerH + (entry.startSlot - 1) * slotH + cellPad / 2f
-                            val y1 = headerH + entry.endSlot() * slotH - cellPad / 2f
-                            if (x in x0..x1 && y in y0..y1) { hit = entry; break }
-                        }
-                    }
-                    if (hit != null) onCourseClick?.invoke(c.date, hit)
-                    else onDayClick?.invoke(c.date)
-                    return true
-                }
-            }
+    private data class Hit(val date: LocalDate, val slot: Int?, val course: CourseEntry?)
+
+    private fun hitAt(x: Float, y: Float): Hit? {
+        if (cols.isEmpty() || y < 0f || x < cellPad || x >= width - cellPad) return null
+        val colW = colWidth()
+        val colIdx = ((x - cellPad) / colW).toInt()
+        val c = cols.getOrNull(colIdx) ?: return null
+        if (y < headerH) return Hit(c.date, null, null)
+        val slot = ((y - headerH) / slotH).toInt() + 1
+        if (slot !in 1..lanes) return null
+        val list = entriesByDay[c.dayIdx].orEmpty()
+        var hit: CourseEntry? = null
+        for ((entry, track, tracks) in layoutTracks(list)) {
+            if (slot !in entry.startSlot..entry.endSlot()) continue
+            val x0 = cellPad + colIdx * colW + track * (colW / tracks)
+            val x1 = cellPad + colIdx * colW + (track + 1) * (colW / tracks)
+            if (x >= x0 && x < x1) { hit = entry; break }
         }
-        return super.onTouchEvent(event)
+        return Hit(c.date, slot, hit)
     }
+
+    private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent): Boolean = true
+        override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            val hit = hitAt(e.x, e.y) ?: return false
+            performClick()
+            if (hit.slot != null && onSlotClick?.invoke(hit.date, hit.slot, hit.course) == true) return true
+            if (hit.course != null) onCourseClick?.invoke(hit.date, hit.course)
+            else onDayClick?.invoke(hit.date)
+            return true
+        }
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            val hit = hitAt(e.x, e.y) ?: return false
+            if (hit.slot != null && hit.course != null) {
+                performClick()
+                onCourseDoubleTap?.invoke(hit.date, hit.course, hit.slot)
+                return true
+            }
+            return false
+        }
+    })
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+    override fun onTouchEvent(event: MotionEvent): Boolean = gestures.onTouchEvent(event) || super.onTouchEvent(event)
 }

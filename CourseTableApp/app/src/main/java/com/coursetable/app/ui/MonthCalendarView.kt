@@ -74,7 +74,8 @@ class MonthCalendarView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawColor(Color.WHITE)
+        if (com.coursetable.app.data.Store(context).theme != com.coursetable.app.engine.ThemeChoice.JILONG)
+            canvas.drawColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface, Color.WHITE))
         val w = width.toFloat()
         val cellW = w / 7f
         val first = month.atDay(1)

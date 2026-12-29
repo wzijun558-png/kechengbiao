@@ -9,66 +9,108 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
+        android:background="?attr/colorPrimary"
         app:menu="@menu/menu_main"
         app:title="@string/app_name"
-        app:titleTextColor="@color/ink" />
+        app:titleTextColor="?attr/colorOnPrimary"
+        app:navigationIconTint="?attr/colorOnPrimary" />
 
-    <LinearLayout
+    <!-- 隐藏专属主题：插画原图保持 3:1 比例，前景文案独立叠放，不遮住右侧角色。 -->
+    <FrameLayout
         android:id="@+id/jilongBanner"
         android:layout_width="match_parent"
-        android:layout_height="78dp"
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginBottom="6dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="5dp"
         android:background="@drawable/bg_jilong_banner"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:visibility="gone"
-        android:paddingHorizontal="10dp">
+        android:clipToOutline="true"
+        android:visibility="gone">
         <ImageView
-            android:layout_width="67dp"
-            android:layout_height="67dp"
-            android:src="@drawable/ic_jilong_crest"
-            android:contentDescription="白龙贤者，紫瞳银发与翡翠徽章" />
-        <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:orientation="vertical">
-            <TextView
-                android:layout_width="match_parent"
+            android:adjustViewBounds="true"
+            android:maxHeight="156dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/jilong_header"
+            android:contentDescription="星辰图书馆，白龙贤者霁珑" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="霁珑 · 星辰图书馆"
-                android:textStyle="bold"
-                android:textColor="#F6E5C8"
-                android:textSize="17sp" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="白龙贤者 · 只为知约者留灯"
-                android:textColor="#D4CBEF"
-                android:textSize="12sp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/jilong_ornament"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="霁珑 · 星辰图书馆"
+                    android:textStyle="bold"
+                    android:textColor="#F6E5C8"
+                    android:shadowColor="#20223F"
+                    android:shadowRadius="3"
+                    android:textSize="16sp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="白龙贤者 · 为知约者留灯"
+                    android:textColor="#E1D8F8"
+                    android:shadowColor="#20223F"
+                    android:shadowRadius="3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         </LinearLayout>
-        <ImageView
-            android:layout_width="27dp"
-            android:layout_height="42dp"
-            android:src="@drawable/ic_jilong_star"
-            android:importantForAccessibility="no" />
-    </LinearLayout>
+    </FrameLayout>
 
     <FrameLayout
-        android:id="@+id/container"
+        android:id="@+id/contentShell"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="?attr/colorSurface" />
+        android:background="?attr/colorSurface">
+        <ImageView
+            android:id="@+id/jilongScene"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:src="@drawable/jilong_scene"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+        <View
+            android:id="@+id/jilongSceneScrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_jilong_scene_scrim"
+            android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+        <View
+            android:id="@+id/jilongSceneBorder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="3dp"
+            android:background="@drawable/bg_jilong_scene_border"
+            android:visibility="gone"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/card"
+        android:background="?attr/colorPrimaryContainer"
         app:itemIconTint="@color/bottom_nav_selector"
         app:itemTextColor="@color/bottom_nav_selector"
         app:labelVisibilityMode="labeled"

@@ -5,6 +5,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.provider.CalendarContract
 import com.coursetable.app.engine.TimeText
+import com.coursetable.app.engine.CalendarOccurrencePlanner
+import com.coursetable.app.data.Store
 import com.coursetable.app.model.Schedule
 import org.json.JSONArray
 import java.time.LocalDateTime
@@ -55,6 +57,7 @@ object CalendarSync {
     /** 清除历史同步事件（幂等），返回实际删除条数：
      *  1) 按记录的 ID 逐个删除；
      *  2) 再按描述标记兜底扫描删除（解决 ID 丢失、中途失败造成的消去不完全）。 */
+    @Synchronized
     fun removeAll(context: Context): Int {
         val cr = context.contentResolver
         val uri = CalendarContract.Events.CONTENT_URI
@@ -86,6 +89,7 @@ object CalendarSync {
 
     /** 全量重新同步：先清除旧事件，再按周展开写入（带课前提醒）。 */
     @Throws(SyncException::class)
+    @Synchronized
     fun resync(context: Context, schedule: Schedule, leadMin: Int) {
         removeAll(context)
         val calId = findWritableCalendar(context)
@@ -94,22 +98,10 @@ object CalendarSync {
         val inserted = ArrayList<Long>()
         var total = 0
         try {
-            for (e in schedule.entries) {
-            if (e.day > 6) continue
-            val startMin = TimeText.startMinutes(e.startSlot, schedule.timePairs) ?: continue
-            val endMin = TimeText.endMinutes(e.endSlot(), schedule.timePairs) ?: continue
-            if (TimeText.timeRange(e.startSlot, e.endSlot(), schedule.timePairs).isEmpty()) continue
-            val weeks = if (e.hasWeekAnnotation && e.weekSet.isNotEmpty()) e.weekSet.sorted() else (1..schedule.weekCount)
-            for (w in weeks) {
-                val date = schedule.week1Monday.plusDays(((w - 1) * 7L) + e.day)
-                val startMs = LocalDateTime.of(
-                    date,
-                    java.time.LocalTime.of(startMin / 60, startMin % 60)
-                ).atZone(zone).toInstant().toEpochMilli()
-                val endMs = LocalDateTime.of(
-                    date,
-                    java.time.LocalTime.of(endMin / 60, endMin % 60)
-                ).atZone(zone).toInstant().toEpochMilli()
+            for (event in CalendarOccurrencePlanner.plan(schedule)) {
+                val e = event.entry
+                val startMs = event.start.atZone(zone).toInstant().toEpochMilli()
+                val endMs = event.end.atZone(zone).toInstant().toEpochMilli()
                 val values = ContentValues().apply {
                     put(CalendarContract.Events.CALENDAR_ID, calId)
                     val slot = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, schedule.timePairs)
@@ -138,11 +130,19 @@ object CalendarSync {
                 inserted.add(eventId)
                 total++
             }
-            }
         } finally {
             // 即使中途失败也记录已插入的 ID，保证下次同步/消除能彻底清掉
             if (inserted.isNotEmpty()) storeIds(context, inserted)
         }
+    }
+
+    /** 异步任务执行时取最新已保存的课表和设置，防止快速调课/撤销造成旧同步覆盖。 */
+    @Synchronized
+    fun reconcile(context: Context) {
+        val store = Store(context)
+        val current = store.schedule()
+        if (store.notifyEnabled && store.notifyVia == 1 && current != null) resync(context, current, store.classLeadMin)
+        else removeAll(context)
     }
 
     private fun loadIds(context: Context): List<Long> {

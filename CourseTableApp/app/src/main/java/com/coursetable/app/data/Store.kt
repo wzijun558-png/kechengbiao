@@ -17,6 +17,7 @@ class Store(context: Context) {
         const val DEFAULT_WEEK_COUNT = 18
         private const val KEY_SCHEDULE = "schedule"
         private const val KEY_ARCHIVES = "archived_schedules"
+        private const val KEY_MOVE_UNDO = "course_move_undo_v1"
         private const val KEY_SOURCE = "source_name"
         private const val KEY_TERM_START = "term_start"
         private const val KEY_NOTIFY = "notify_enabled"
@@ -73,6 +74,24 @@ class Store(context: Context) {
         ed.apply()
     }
 
+    data class MoveUndo(val before: Schedule, val after: Schedule, val beforeDate: LocalDate)
+    fun saveMoveUndo(before: Schedule, after: Schedule, date: LocalDate) {
+        val obj = org.json.JSONObject().put("before", ScheduleCodec.toJsonObject(before))
+            .put("after", ScheduleCodec.toJsonObject(after)).put("date", date.toString())
+        sp.edit().putString(KEY_MOVE_UNDO, obj.toString()).apply()
+    }
+    fun clearMoveUndo() { sp.edit().remove(KEY_MOVE_UNDO).apply() }
+    fun moveUndo(): MoveUndo? {
+        val text = sp.getString(KEY_MOVE_UNDO, null) ?: return null
+        return runCatching {
+            val obj = org.json.JSONObject(text)
+            val undo = MoveUndo(ScheduleCodec.fromJsonObject(obj.getJSONObject("before")),
+                ScheduleCodec.fromJsonObject(obj.getJSONObject("after")), LocalDate.parse(obj.getString("date")))
+            undo.takeIf { it.after == schedule() }
+        }.getOrNull()
+    }
+    fun canUndoMove(): Boolean = moveUndo() != null
+
     val jilongUnlocked: Boolean get() = sp.getBoolean(KEY_JILONG_UNLOCKED, false)
     fun unlockJilong() {
         sp.edit().putBoolean(KEY_JILONG_UNLOCKED, true).apply()
@@ -91,6 +110,7 @@ class Store(context: Context) {
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)
 
     fun clearSchedule() {
+        clearMoveUndo()
         val current = schedule()
         val remaining = savedSchedules().filter { current == null || archiveKey(it.schedule) != archiveKey(current) }
         sp.edit().remove(KEY_SCHEDULE).remove(KEY_SOURCE).putString(KEY_ARCHIVES, encodeArchives(remaining)).apply()

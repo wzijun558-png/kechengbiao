@@ -7,8 +7,8 @@
         <item name="colorPrimaryContainer">@color/brand_light</item>
         <item name="colorOnPrimaryContainer">@color/brand_dark</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#3459BF</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.CourseTable.Lilac" parent="Theme.CourseTable">
@@ -17,9 +17,9 @@
         <item name="colorOnPrimaryContainer">#483662</item>
         <item name="colorSecondary">#74639C</item>
         <item name="colorSecondaryContainer">#EDE2F7</item>
-        <item name="colorSurface">#FBF8FE</item>
-        <item name="android:windowBackground">#FBF8FE</item>
-        <item name="android:statusBarColor">#FBF8FE</item>
+        <item name="colorSurface">#F2EAFB</item>
+        <item name="android:windowBackground">#F2EAFB</item>
+        <item name="android:statusBarColor">#66538E</item>
     </style>
 
     <style name="Theme.CourseTable.Mint" parent="Theme.CourseTable">
@@ -28,9 +28,9 @@
         <item name="colorOnPrimaryContainer">#164F46</item>
         <item name="colorSecondary">#2E7569</item>
         <item name="colorSecondaryContainer">#D2EAE2</item>
-        <item name="colorSurface">#F5FCF9</item>
-        <item name="android:windowBackground">#F5FCF9</item>
-        <item name="android:statusBarColor">#F5FCF9</item>
+        <item name="colorSurface">#E6F5EF</item>
+        <item name="android:windowBackground">#E6F5EF</item>
+        <item name="android:statusBarColor">#216658</item>
     </style>
 
     <style name="Theme.CourseTable.Rose" parent="Theme.CourseTable">
@@ -39,9 +39,9 @@
         <item name="colorOnPrimaryContainer">#71314A</item>
         <item name="colorSecondary">#A34F70</item>
         <item name="colorSecondaryContainer">#FAE2EB</item>
-        <item name="colorSurface">#FFF7FA</item>
-        <item name="android:windowBackground">#FFF7FA</item>
-        <item name="android:statusBarColor">#FFF7FA</item>
+        <item name="colorSurface">#FAEAF0</item>
+        <item name="android:windowBackground">#FAEAF0</item>
+        <item name="android:statusBarColor">#8B3F5F</item>
     </style>
 
     <style name="Theme.CourseTable.Amber" parent="Theme.CourseTable">
@@ -50,9 +50,9 @@
         <item name="colorOnPrimaryContainer">#5F420A</item>
         <item name="colorSecondary">#8D651D</item>
         <item name="colorSecondaryContainer">#F6E5C5</item>
-        <item name="colorSurface">#FFF9EE</item>
-        <item name="android:windowBackground">#FFF9EE</item>
-        <item name="android:statusBarColor">#FFF9EE</item>
+        <item name="colorSurface">#FFF0D1</item>
+        <item name="android:windowBackground">#FFF0D1</item>
+        <item name="android:statusBarColor">#795510</item>
     </style>
 
     <style name="Theme.CourseTable.Jilong" parent="Theme.CourseTable">
@@ -66,7 +66,7 @@
         <item name="colorSurface">#FCF9F3</item>
         <item name="colorSurfaceVariant">#F1EBE1</item>
         <item name="android:windowBackground">#FCF9F3</item>
-        <item name="android:statusBarColor">#FCF9F3</item>
+        <item name="android:statusBarColor">#302844</item>
     </style>
 
     <style name="CourseCard" parent="Widget.Material3.CardView.Elevated">

@@ -55,7 +55,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         CrashCatcher.install(applicationContext)
         setContentView(R.layout.activity_main)
-        findViewById<View>(R.id.jilongBanner).visibility = if (store.theme == com.coursetable.app.engine.ThemeChoice.JILONG) View.VISIBLE else View.GONE
+        val exclusive = store.theme == com.coursetable.app.engine.ThemeChoice.JILONG
+        for (id in intArrayOf(R.id.jilongBanner, R.id.jilongScene, R.id.jilongSceneScrim, R.id.jilongSceneBorder)) {
+            findViewById<View>(id).visibility = if (exclusive) View.VISIBLE else View.GONE
+        }
 
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -260,6 +263,7 @@ class MainActivity : AppCompatActivity() {
         else TermCalendar(store.termStart, store.defaultTermWeeks)
 
     fun onScheduleImported(s: Schedule, sourceName: String) {
+        if (store.schedule() != s) store.clearMoveUndo()
         store.saveSchedule(s, sourceName)
         val today = LocalDate.now()
         store.selectedDate = if (TermCalendar(s.week1Monday, s.weekCount).isInTerm(today)) today else s.week1Monday
@@ -269,7 +273,7 @@ class MainActivity : AppCompatActivity() {
         if (store.notifyEnabled && store.notifyVia == 1) {
             Thread {
                 val msg = runCatching {
-                    CalendarSync.resync(this, s, store.classLeadMin)
+                    CalendarSync.reconcile(this)
                     "已同步 ${CalendarSync.syncedEventCount(this)} 条课程事件到系统日历"
                 }.getOrElse { e -> "日历同步失败：${e.message}" }
                 runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
@@ -280,10 +284,45 @@ class MainActivity : AppCompatActivity() {
         goBackToMain()
     }
 
+    /** 原课表与预览完全一致才允许写入，避免旧弹窗覆盖后续编辑。 */
+    fun applyScheduleEdit(expected: Schedule, updated: Schedule, oldDate: LocalDate, targetDate: LocalDate): Boolean {
+        if (currentSchedule() != expected) {
+            Toast.makeText(this, "课表已变化，请重新选择", Toast.LENGTH_LONG).show()
+            return false
+        }
+        store.saveSchedule(updated, store.sourceName())
+        store.saveMoveUndo(expected, updated, oldDate)
+        store.selectedDate = targetDate
+        refreshAfterEdit("调课成功，可撤销")
+        return true
+    }
+
+    fun undoScheduleEdit(): Boolean {
+        val undo = store.moveUndo() ?: return false
+        store.saveSchedule(undo.before, store.sourceName())
+        store.clearMoveUndo()
+        store.selectedDate = undo.beforeDate
+        refreshAfterEdit("已撤销调课")
+        return true
+    }
+
+    private fun refreshAfterEdit(message: String) {
+        DailyReminder.reschedule(this)
+        if (store.notifyEnabled && store.notifyVia == 1) {
+            Thread {
+                runCatching { CalendarSync.reconcile(this) }.onFailure { e ->
+                    runOnUiThread { Toast.makeText(this, "课表已保存，日历同步失败：" + (e.message ?: "请重试"), Toast.LENGTH_LONG).show() }
+                }
+            }.start()
+        }
+        refreshAll()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
     fun onScheduleCleared() {
         store.clearSchedule()
         DailyReminder.cancel(this)
-        Thread { CalendarSync.removeAll(this) }.start()   // 课表清除时一并清掉系统日历里的同步事件
+        Thread { CalendarSync.reconcile(this) }.start()   // 课表清除时一并清掉系统日历里的同步事件
         refreshAll()
         Toast.makeText(this, "已清除课表", Toast.LENGTH_SHORT).show()
         goBackToMain()
@@ -394,6 +433,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        toolbar.overflowIcon?.mutate()?.setTint(com.google.android.material.color.MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorOnPrimary, android.graphics.Color.WHITE))
         return true
     }
 
