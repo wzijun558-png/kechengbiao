@@ -1,0 +1,47 @@
+name: Publish Course Table 2.1.1
+on:
+  push:
+    branches: ['jilong/publish-2.1.1']
+    paths: ['release-parts/**', '.github/workflows/publish-2.1.1.yml']
+permissions:
+  contents: write
+concurrency:
+  group: course-table-release-2.1.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify owner-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find release-parts -maxdepth 1 -type f -name 'part-*' | wc -l)" -eq 29
+          cat release-parts/part-* > course-table-2.1.1.apk
+          test "$(stat -c%s course-table-2.1.1.apk)" -eq 11225876
+          echo '23dc891fc42abfa69734def5a7eef05213a1f7fc08aa9489e76c9cdb1a171cd2  course-table-2.1.1.apk' | sha256sum --check
+      - name: Publish verified APK as release v2.1.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.1.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite it.'
+            exit 1
+          fi
+          gh release create v2.1.1 course-table-2.1.1.apk --repo "$GITHUB_REPOSITORY" --target aa7323e77a9c30f8c5d40fe2d6c436c03d4ed352 --title '课程表 2.1.1 正式版' --notes '视觉修正：两张插画重新绘制，保留 2.1 原有课表和主题设置。48 项自动化测试通过，兼容原正式版的签名。' --latest
+      - name: Verify published release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verified
+          gh release download v2.1.1 --repo "$GITHUB_REPOSITORY" --pattern course-table-2.1.1.apk --dir verified
+          test "$(stat -c%s verified/course-table-2.1.1.apk)" -eq 11225876
+          echo '23dc891fc42abfa69734def5a7eef05213a1f7fc08aa9489e76c9cdb1a171cd2  verified/course-table-2.1.1.apk' | sha256sum --check
+          gh release view v2.1.1 --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName,assets
