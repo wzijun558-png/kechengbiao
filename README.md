@@ -1,6 +1,6 @@
 # 课程表 App
 
-当前源码：2.0 正式版（versionCode 11）。[2.0 更新内容](docs/正式版-2.0.md)与[签名发布流程](docs/更新发布流程.md)。[下载 2.0 正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.0/course-table-2.0.apk) · [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.0)。与原正式版签名一致，可覆盖升级；下面保留历史项目设计记录。
+当前源码：2.1 正式版（versionCode 12）：[2.1 更新内容](docs/正式版-2.1.md)。当前可下载安装的已签名版本见下方发布链接。[2.0 更新内容](docs/正式版-2.0.md)与[签名发布流程](docs/更新发布流程.md)。[下载 2.0 正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.0/course-table-2.0.apk) · [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.0)。与原正式版签名一致，可覆盖升级；下面保留历史项目设计记录。
 
 ## 历史设计记录
 

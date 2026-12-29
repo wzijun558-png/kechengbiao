@@ -66,6 +66,41 @@
                 android:text="星宴·华章 · 礼服"
                 android:buttonTint="?attr/colorPrimary" />
         </RadioGroup>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wardrobeGalleryButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="展开星辰画册" />
+        <LinearLayout
+            android:id="@+id/wardrobeGallery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/wardrobePortrait"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:maxHeight="300dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="星辰画册，白龙贤者霁珑肖像" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="星辰留影 · 白龙贤者"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurface"
+                android:paddingVertical="5dp" />
+            <ImageView
+                android:id="@+id/wardrobeChibi"
+                android:layout_width="128dp"
+                android:layout_height="128dp"
+                android:layout_gravity="center_horizontal"
+                android:scaleType="fitCenter"
+                android:contentDescription="Q版霁珑" />
+        </LinearLayout>
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

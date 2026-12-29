@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.ImageView
+import com.coursetable.app.engine.JilongOutfit
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -71,6 +73,16 @@ class DayFragment : Fragment() {
         val termInfo = v.findViewById<TextView>(R.id.dayTermInfo)
         val empty = v.findViewById<TextView>(R.id.dayEmpty)
         val list = v.findViewById<RecyclerView>(R.id.dayList)
+        val emptyPanel = v.findViewById<View>(R.id.dayEmptyPanel)
+        val emptyArt = v.findViewById<ImageView>(R.id.dayJilong)
+        fun showEmpty(show: Boolean) {
+            emptyPanel.visibility = if (show) View.VISIBLE else View.GONE
+            list.visibility = if (show) View.GONE else View.VISIBLE
+            val showArt = show && JilongOutfit.canOpen(act.store.jilongUnlocked, act.store.theme)
+            emptyArt.visibility = if (showArt) View.VISIBLE else View.GONE
+            if (showArt) emptyArt.setImageResource(R.drawable.jilong_chibi_sleep)
+            else emptyArt.setImageDrawable(null)
+        }
 
         val dIdx = TermCalendar.indexOfDay(date.dayOfWeek)
         title.text = WEEKDAY_SHORT[dIdx]
@@ -79,13 +91,11 @@ class DayFragment : Fragment() {
         if (schedule == null) {
             adapter.attachColors(emptyMap())
             adapter.submit(emptyList())
-            empty.visibility = View.VISIBLE
+            showEmpty(true)
             empty.text = getString(R.string.no_schedule_hint)
-            list.visibility = View.GONE
             termInfo.text = ""
             return
         }
-        list.visibility = View.VISIBLE
         adapter.attachColors(CourseStyle.indexMap(schedule))
         adapter.pairs = schedule.timePairs
         val calendar = TermCalendar(schedule.week1Monday, schedule.weekCount)
@@ -103,11 +113,11 @@ class DayFragment : Fragment() {
 
         if (items.isEmpty()) {
             adapter.submit(emptyList())
-            empty.visibility = View.VISIBLE
+            showEmpty(true)
             empty.text = getString(R.string.no_class_today)
             if (week == null) empty.text = getString(R.string.out_of_term)
         } else {
-            empty.visibility = View.GONE
+            showEmpty(false)
             adapter.submit(items)
         }
     }

@@ -1,7 +1,7 @@
 name: Android release build
 on:
   push:
-    branches: ["jilong/course-table-2.0"]
+    branches: ["jilong/course-table-2.1-preflight"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
           for s in suites:
               print(s.attrib.get("name"), "tests=" + s.attrib.get("tests","0"), "failures=" + s.attrib.get("failures","0"), "errors=" + s.attrib.get("errors","0"), "skipped=" + s.attrib.get("skipped","0"))
           print("TOTAL tests=%d failures=%d skipped=%d" % (tests, failures, skipped))
-          assert tests >= 44 and failures == 0 and skipped == 0
+          assert tests >= 47 and failures == 0 and skipped == 0
           PY
       - name: Validate unsigned production package
         shell: bash
@@ -58,15 +58,9 @@ jobs:
           head -5 "$RUNNER_TEMP/badging.txt"
           if grep -q "application-debuggable" "$RUNNER_TEMP/badging.txt"; then exit 1; fi
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c 4 "$apk"
-          grep -F "package: name='com.coursetable.app' versionCode='11' versionName='2.0'" "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.coursetable.app' versionCode='12' versionName='2.1'" "$RUNNER_TEMP/badging.txt"
           if "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"; then
             echo "Unexpected CI signing; owner keeps original private key offline." >&2
             exit 1
           fi
           sha256sum "$apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: course-table-2.0-unsigned
-          path: CourseTableApp/app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-          retention-days: 14
