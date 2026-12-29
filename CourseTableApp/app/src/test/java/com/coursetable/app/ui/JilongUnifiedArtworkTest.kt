@@ -77,27 +77,78 @@ class JilongUnifiedArtworkTest {
             val height=header.height
             assertEquals(height,preview.height)
             assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
+            assertEquals(look.bannerRes,header.displayedResource)
             assertEquals(outfit,preview.displayedOutfit)
             assertGeometry(header,false);assertGeometry(preview,false)
+            val originalRect = header.artworkRect()
+            val originalRatio = header.drawable.intrinsicWidth.toFloat()/header.drawable.intrinsicHeight
             assertTrue(alternate.performClick())
             activity.bindJilongArtwork(header,look)
             layout(header,608);layout(preview,608)
             assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
             assertEquals(JilongArtSource.ALTERNATE,preview.displayedSource)
             assertEquals(height,header.height);assertEquals(height,preview.height)
+            val expandedId=look.themeAlternateBanner(activity)
+            assertNotEquals("missing wide theme banner for "+outfit.name,0,expandedId)
+            assertEquals(expandedId,header.displayedResource)
+            assertEquals(expandedId,preview.displayedResource)
             assertEquals(header.artworkRect(),preview.artworkRect())
-            assertGeometry(header,true);assertGeometry(preview,true)
+            assertEquals(originalRect,header.artworkRect())
+            assertEquals(originalRatio,header.drawable.intrinsicWidth.toFloat()/header.drawable.intrinsicHeight,.001f)
+            assertGeometry(header,false);assertGeometry(preview,false)
             assertTrue(Store(RuntimeEnvironment.getApplication()).jilongAlternate(outfit))
             assertEquals(look.sceneRes, JilongLook.of(outfit).sceneRes)
             assertEquals(look.chibiRes,JilongLook.of(outfit).chibiRes)
             // No picture capture here: this validates every actual resource without publishing it.
         }
         assertFalse(store.jilongAlternate(JilongOutfit.TIDE))
+        assertEquals(0,JilongLook.TIDE.themeAlternateBanner(activity))
         store.setJilongAlternate(JilongOutfit.SCHOLAR,false)
         assertFalse(store.jilongAlternate(JilongOutfit.SCHOLAR))
         assertTrue(store.jilongAlternate(JilongOutfit.WEDDING_WHITE))
         dialog.dismiss()
         controller.pause().stop().destroy()
+    }
+
+    @Test fun all31LandscapeResourcesMatchOriginalAndKeepVerticalGalleryKeys() {
+        val ctx=RuntimeEnvironment.getApplication()
+        val resources=ctx.resources
+        val ids=JilongOutfit.selectable().map { outfit ->
+            val look=JilongLook.of(outfit)
+            val expanded=look.themeAlternateBanner(ctx)
+            val vertical=look.galleryAlternate(ctx)
+            assertNotEquals("missing expanded asset "+outfit.name,0,expanded)
+            assertNotEquals(0,vertical)
+            assertNotEquals(expanded,vertical)
+            val stem="jilong_"+outfit.name.lowercase(java.util.Locale.ROOT)
+            assertEquals(stem+"_light_banner",resources.getResourceEntryName(expanded))
+            assertEquals(stem+"_light",resources.getResourceEntryName(vertical))
+            val original=ctx.getDrawable(look.bannerRes)!!
+            val portrait=ctx.getDrawable(vertical)!!
+            val wide=ctx.getDrawable(expanded)!!
+            assertEquals(720,portrait.intrinsicWidth)
+            assertEquals(960,portrait.intrinsicHeight)
+            assertEquals(original.intrinsicWidth.toFloat()/original.intrinsicHeight,
+                wide.intrinsicWidth.toFloat()/wide.intrinsicHeight,.001f)
+            assertTrue(wide.intrinsicWidth > wide.intrinsicHeight)
+            expanded
+        }
+        assertEquals(31,ids.distinct().size)
+        assertEquals(0,JilongLook.TIDE.themeAlternateBanner(ctx))
+    }
+
+    @Test fun missingOrWrongRatioExpandedResourceFallsBackToOriginalVerticalVariant() {
+        val ctx=RuntimeEnvironment.getApplication()
+        val look=JilongLook.SCHOLAR
+        val ratio=3f
+        val expected=look.galleryAlternate(ctx)
+        val absent=JilongThemeArtView.resolveThemeAlternate(ctx,look,ratio,0)!!
+        assertEquals(expected,absent.first)
+        assertEquals(720,absent.second.intrinsicWidth)
+        assertEquals(960,absent.second.intrinsicHeight)
+        val mismatched=JilongThemeArtView.resolveThemeAlternate(ctx,look,ratio,look.chibiRes)!!
+        assertEquals(expected,mismatched.first)
+        assertTrue(mismatched.second.intrinsicHeight>mismatched.second.intrinsicWidth)
     }
 
     @Test fun actualHeaderAndSettingsSwitchImmediatelyAndRestoreAfterRestart() {
@@ -116,11 +167,15 @@ class JilongUnifiedArtworkTest {
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
         assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
         assertEquals(JilongArtSource.ALTERNATE,settings.displayedSource)
+        assertEquals(JilongLook.SCHOLAR.themeAlternateBanner(act),header.displayedResource)
+        assertEquals(header.displayedResource,settings.displayedResource)
         assertSame(beforeQ,q.drawable);assertSame(beforeScene,scene.drawable)
         assertTrue(dialog.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.performClick())
         val full = ShadowDialog.getLatestDialog()
         val artwork = full.findViewById<ImageView>(R.id.jilongFullArtImage)
         assertTrue(artwork.drawable.intrinsicHeight > artwork.drawable.intrinsicWidth)
+        assertEquals(720,artwork.drawable.intrinsicWidth)
+        assertEquals(960,artwork.drawable.intrinsicHeight)
         assertTrue(artwork.contentDescription.toString().contains("异画"))
         full.dismiss()
         dialog.dismiss();ctrl.pause().stop().destroy()
@@ -249,7 +304,8 @@ class JilongUnifiedArtworkTest {
             header.bind(look,JilongArtSource.ORIGINAL);layout(header,width); val h=header.height
             assertGeometry(header,false)
             header.bind(look,JilongArtSource.ALTERNATE);layout(header,width)
-            assertEquals(h,header.height);assertGeometry(header,true)
+            assertEquals(h,header.height);assertGeometry(header,false)
+            assertEquals(look.themeAlternateBanner(act),header.displayedResource)
             assertTrue(h<=240)
             val b=fixture(800,240)
             header.bind(look,JilongArtSource.LOCAL,b);layout(header,width)
@@ -288,11 +344,17 @@ class JilongUnifiedArtworkTest {
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK;textSize=28f }
         var measuredContainer: Pair<Int,Int>? = null
         canvas.drawText("ORIGINAL / neutral fixture",16f,40f,paint)
-        canvas.drawText("ALTERNATE / neutral fixture",w+16f,40f,paint)
+        canvas.drawText("EXPANDED ALTERNATE / neutral",w+16f,40f,paint)
         for((index,source) in listOf(JilongArtSource.ORIGINAL,JilongArtSource.ALTERNATE).withIndex()) {
             store.setJilongAlternate(JilongOutfit.SCHOLAR,source==JilongArtSource.ALTERNATE)
             act.bindJilongArtwork(header,JilongLook.SCHOLAR)
-            val b=if(index==0)fixture(360,120) else fixture(90,120)
+            val b=if(index==0)fixture(360,120) else Bitmap.createBitmap(360,120,Bitmap.Config.ARGB_8888).apply {
+                val back=Canvas(this)
+                back.drawColor(Color.rgb(52,73,101))
+                val portrait=fixture(90,120)
+                back.drawBitmap(portrait,240f,0f,null)
+                portrait.recycle()
+            }
             // Substitute abstract geometry only for the source image, not the measured frame/UI;
             // no user-imported or bundled alternate art is captured.
             header.setImageBitmap(b)
@@ -306,7 +368,7 @@ class JilongUnifiedArtworkTest {
             act.bindJilongArtwork(header,JilongLook.SCHOLAR);b.recycle()
         }
         val folder=File("build/jilong-previews").apply { mkdirs() }
-        File(folder,"unified-artwork-neutral-comparison.png").outputStream().use { assertTrue(output.compress(Bitmap.CompressFormat.PNG,100,it)) }
+        File(folder,"expanded-alternate-neutral-comparison.png").outputStream().use { assertTrue(output.compress(Bitmap.CompressFormat.PNG,100,it)) }
         output.recycle()
         ctrl.pause().stop().destroy()
     }

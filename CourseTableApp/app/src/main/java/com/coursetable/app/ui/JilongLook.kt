@@ -66,6 +66,17 @@ enum class JilongLook(
     @DrawableRes fun galleryAlternate(context: Context): Int = if(alternateAsset!=0) alternateAsset else
         context.resources.getIdentifier("jilong_"+outfit.name.lowercase(java.util.Locale.ROOT)+"_light","drawable",context.resources.getResourcePackageName(R.drawable.jilong_header))
 
+    /**
+     * Optional separately composed wide asset used only by the themed illustration frame.
+     * The old _light resource remains the full-screen gallery's original vertical artwork.
+     */
+    @DrawableRes fun themeAlternateBanner(context: Context): Int {
+        if (outfit !in JilongOutfit.selectable()) return 0
+        return context.resources.getIdentifier(
+            "jilong_"+outfit.name.lowercase(java.util.Locale.ROOT)+"_light_banner",
+            "drawable", context.resources.getResourcePackageName(R.drawable.jilong_header))
+    }
+
     /** 卡片底色保留原课程颜色区分，只混入少量当期主题色。 */
     fun cardWash(color: Int): Int = ColorUtils.blendARGB(color, surface, wash)
     fun gridLine(): Int = ColorUtils.setAlphaComponent(frame, 110)

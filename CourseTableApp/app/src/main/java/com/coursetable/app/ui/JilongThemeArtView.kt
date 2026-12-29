@@ -12,8 +12,9 @@ import kotlin.math.roundToInt
 
 /**
  * Shared themed illustration frame. The original artwork defines its aspect ratio; switching files
- * does not change the measured size. Non-matching art fits wholly in the right-hand safe area, away
- * from the timetable's text/Q overlay. Scene art fills the unused space (never a stretched person).
+ * does not change the measured size. An optional pre-composed alternate banner matches that canvas;
+ * the untouched vertical gallery image is the fallback, fitted wholly in the right-hand safe area
+ * away from the timetable's text/Q overlay. Scene art fills unused space (never a stretched person).
  */
 class JilongThemeArtView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -28,6 +29,9 @@ class JilongThemeArtView @JvmOverloads constructor(
         private set
     var displayedOutfit: com.coursetable.app.engine.JilongOutfit? = null
         private set
+    /** Bundled resource selected by this frame, zero when using an authenticated local bitmap. */
+    internal var displayedResource: Int = 0
+        private set
 
     fun bind(look: JilongLook, source: JilongArtSource, privateImage: android.graphics.Bitmap? = null) {
         val original = context.getDrawable(look.bannerRes) ?: return
@@ -40,21 +44,23 @@ class JilongThemeArtView @JvmOverloads constructor(
         scene = context.getDrawable(look.sceneRes)
         baseColor = look.primary
         val alternate = if (source == JilongArtSource.ALTERNATE) {
-            val id = look.galleryAlternate(context)
-            if (id == 0) null else runCatching { context.getDrawable(id) }.getOrNull()
+            resolveThemeAlternate(context, look, originalRatio)
         } else null
         when {
             source == JilongArtSource.LOCAL && privateImage != null -> {
                 setImageBitmap(privateImage)
                 displayedSource = JilongArtSource.LOCAL
+                displayedResource = 0
             }
             alternate != null -> {
-                setImageDrawable(alternate)
+                setImageDrawable(alternate.second)
                 displayedSource = JilongArtSource.ALTERNATE
+                displayedResource = alternate.first
             }
             else -> {
                 setImageDrawable(original)
                 displayedSource = JilongArtSource.ORIGINAL
+                displayedResource = look.bannerRes
             }
         }
         val sourceRatio = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight.coerceAtLeast(1)
@@ -119,6 +125,21 @@ class JilongThemeArtView @JvmOverloads constructor(
     }
 
     companion object {
+        /** Keep the vertical bundled artwork available even if an optional banner is missing or
+         * does not match the original canvas. Full-screen gallery never calls this resolver. */
+        internal fun resolveThemeAlternate(context: Context, look: JilongLook, originalRatio: Float,
+                                           preferred: Int = look.themeAlternateBanner(context)): Pair<Int,Drawable>? {
+            fun read(id: Int): Drawable? = if (id == 0) null else runCatching {
+                context.getDrawable(id)
+            }.getOrNull()?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
+            val wide = read(preferred)
+            if (wide != null && kotlin.math.abs(wide.intrinsicWidth.toFloat() / wide.intrinsicHeight - originalRatio) <= .02f) {
+                return preferred to wide
+            }
+            val portrait = look.galleryAlternate(context)
+            return read(portrait)?.let { portrait to it }
+        }
+
         internal fun fitArtwork(w: Float, h: Float, sourceW: Float, sourceH: Float,
                                 safe: Boolean, originalRatio: Float): RectF {
             if (w <= 0 || h <= 0 || sourceW <= 0 || sourceH <= 0 || originalRatio <= 0) return RectF()
