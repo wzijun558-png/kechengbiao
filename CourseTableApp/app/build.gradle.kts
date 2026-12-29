@@ -23,8 +23,8 @@ android {
         applicationId = "com.coursetable.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.9"
+        versionCode = 11
+        versionName = "2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -41,9 +41,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".beta3"
-            versionNameSuffix = "-beta3"
-            resValue("string", "app_name", "课程表 · 测试版")
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            resValue("string", "app_name", "课程表 · 调试版")
         }
         release {
             isMinifyEnabled = false

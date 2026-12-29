@@ -56,13 +56,13 @@
     </style>
 
     <style name="Theme.CourseTable.Jilong" parent="Theme.CourseTable">
-        <item name="colorPrimary">#62568B</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#E8E0F4</item>
-        <item name="colorOnPrimaryContainer">#3A324D</item>
-        <item name="colorSecondary">#826538</item>
-        <item name="colorSecondaryContainer">#F2E4CB</item>
-        <item name="colorTertiary">#357F77</item>
+        <item name="colorPrimary">#382E4F</item>
+        <item name="colorOnPrimary">#F6E5C8</item>
+        <item name="colorPrimaryContainer">#F1E2BC</item>
+        <item name="colorOnPrimaryContainer">#382C45</item>
+        <item name="colorSecondary">#947133</item>
+        <item name="colorSecondaryContainer">#F3E7D0</item>
+        <item name="colorTertiary">#2F766C</item>
         <item name="colorSurface">#FCF9F3</item>
         <item name="colorSurfaceVariant">#F1EBE1</item>
         <item name="android:windowBackground">#FCF9F3</item>

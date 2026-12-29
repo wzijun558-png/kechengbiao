@@ -36,6 +36,7 @@ class Store(context: Context) {
         private const val KEY_LEGACY_THEME = "theme_jilong"
         private const val KEY_THEME = "appearance_theme_v2"
         private const val KEY_JILONG_UNLOCKED = "jilong_unlocked_v2"
+        private const val KEY_JILONG_OUTFIT = "jilong_outfit_v1"
     }
 
     fun schedule(): Schedule? {
@@ -105,6 +106,15 @@ class Store(context: Context) {
             if (value in com.coursetable.app.engine.ThemeChoice.available(jilongUnlocked)) {
                 sp.edit().putString(KEY_THEME, value.name).apply()
             }
+        }
+
+    /** 切换普通主题不会清除衣橱偏好，但只能在专属主题开启时更改。 */
+    var jilongOutfit: com.coursetable.app.engine.JilongOutfit
+        get() = if (jilongUnlocked) com.coursetable.app.engine.JilongOutfit.restore(sp.getString(KEY_JILONG_OUTFIT, null))
+            else com.coursetable.app.engine.JilongOutfit.SCHOLAR
+        set(value) {
+            if (com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme))
+                sp.edit().putString(KEY_JILONG_OUTFIT, value.name).apply()
         }
 
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)

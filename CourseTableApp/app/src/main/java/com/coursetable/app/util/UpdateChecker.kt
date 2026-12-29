@@ -10,7 +10,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
+import androidx.core.content.pm.PackageInfoCompat
 
 /**
  * 联网自检测更新（GitHub Releases 托管，兼顾成本）：
@@ -37,6 +37,7 @@ object UpdateChecker {
         val apkUrl: String,
         val size: Long = 0L,
         val md5: String = "",
+        val sha256: String = "",
         /** 备用下载地址（国内镜像优先，如七牛直链）；按序尝试，全部失败才算下载失败。 */
         val mirrors: List<String> = emptyList()
     ) {
@@ -80,6 +81,7 @@ object UpdateChecker {
                 apkUrl = o.optString("apkUrl", ""),
                 size = o.optLong("size", 0L),
                 md5 = o.optString("md5", "").trim(),
+                sha256 = o.optString("sha256", "").trim(),
                 mirrors = mirrors
             )
         } finally {
@@ -109,8 +111,10 @@ object UpdateChecker {
             var ok = false
             var lastErr = "未知错误"
             for (attempt in 1..2) {   // 每个地址重试一次
-                val r = downloadTo(url, target)
+                val downloadError = downloadTo(url, target)
+                val r = downloadError ?: ArtifactIntegrity.verify(target, info.size, info.sha256, info.md5)
                 if (r == null) { ok = true; break }
+                target.delete()
                 lastErr = r
             }
             if (ok) { downloaded = true; break }
@@ -125,13 +129,12 @@ object UpdateChecker {
             return false
         }
         return try {
-            if (info.md5.isNotBlank()) {
-                val actual = md5Of(target)
-                if (!actual.equals(info.md5, ignoreCase = true)) {
-                    target.delete()
-                    Toast.makeText(context, "下载校验失败（md5 不一致），请重试", Toast.LENGTH_LONG).show()
-                    return false
-                }
+            val archive = context.packageManager.getPackageArchiveInfo(target.absolutePath, 0)
+            if (archive == null || archive.packageName != BuildConfig.APPLICATION_ID ||
+                PackageInfoCompat.getLongVersionCode(archive) != info.versionCode.toLong()) {
+                target.delete()
+                Toast.makeText(context, "安装包与正式应用或版本不匹配", Toast.LENGTH_LONG).show()
+                return false
             }
             val uri = FileProvider.getUriForFile(
                 context,
@@ -175,19 +178,6 @@ object UpdateChecker {
 
     private fun shortHost(url: String): String =
         runCatching { java.net.URI(url).host }.getOrDefault(url.take(14))
-
-    private fun md5Of(file: File): String {
-        val md = MessageDigest.getInstance("MD5")
-        file.inputStream().use { ins ->
-            val buf = ByteArray(8192)
-            while (true) {
-                val n = ins.read(buf)
-                if (n < 0) break
-                md.update(buf, 0, n)
-            }
-        }
-        return md.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-    }
 
     private fun formatSize(bytes: Long): String =
         when {

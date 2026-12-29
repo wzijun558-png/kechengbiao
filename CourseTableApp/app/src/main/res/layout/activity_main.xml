@@ -46,14 +46,18 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:id="@+id/jilongOrnament"
-                    android:importantForAccessibility="no" />
+                    android:background="@drawable/bg_jilong_wardrobe_button"
+                    android:padding="3dp"
+                    android:contentDescription="@null"
+                    android:clickable="false"
+                    android:focusable="false" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="霁珑 · 星辰图书馆"
+                    android:text="✦ 霁珑 · 星辰图书馆"
                     android:textStyle="bold"
                     android:textColor="#F6E5C8"
                     android:shadowColor="#20223F"
@@ -62,11 +66,19 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="白龙贤者 · 为知约者留灯"
+                    android:id="@+id/jilongOutfitCaption"
+                    android:text="白龙贤者 · 星辰贤者"
                     android:textColor="#E1D8F8"
                     android:shadowColor="#20223F"
                     android:shadowRadius="3"
                     android:textSize="11sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="◇ 轻触星坠"
+                    android:textColor="#E6C887"
+                    android:textSize="10sp" />
             </LinearLayout>
             <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         </LinearLayout>

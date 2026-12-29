@@ -14,6 +14,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import com.coursetable.app.data.Store
 import com.coursetable.app.engine.TermCalendar
+import com.coursetable.app.engine.JilongOutfit
+import com.coursetable.app.engine.ThemeChoice
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.RadioGroup
 import com.coursetable.app.model.Schedule
 import com.coursetable.app.notify.DailyReminder
 import com.coursetable.app.ui.DayFragment
@@ -59,10 +64,16 @@ class MainActivity : AppCompatActivity() {
         for (id in intArrayOf(R.id.jilongBanner, R.id.jilongScene, R.id.jilongSceneScrim, R.id.jilongSceneBorder)) {
             findViewById<View>(id).visibility = if (exclusive) View.VISIBLE else View.GONE
         }
-        if (exclusive) {
-            findViewById<android.widget.ImageView>(R.id.jilongHeaderImage).setImageResource(R.drawable.jilong_header)
-            findViewById<android.widget.ImageView>(R.id.jilongScene).setImageResource(R.drawable.jilong_scene)
-            findViewById<android.widget.ImageView>(R.id.jilongOrnament).setImageResource(R.drawable.jilong_ornament)
+        if (exclusive && JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
+            refreshJilongHeader()
+            findViewById<ImageView>(R.id.jilongScene).setImageResource(R.drawable.jilong_scene)
+            findViewById<ImageView>(R.id.jilongOrnament).apply {
+                setImageResource(R.drawable.jilong_ornament)
+                contentDescription = "星辰翡翠吊坠，开启霁珑的私人衣橱"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showJilongWardrobe() }
+            }
         }
 
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
@@ -432,6 +443,61 @@ class MainActivity : AppCompatActivity() {
                 cm?.setPrimaryClip(android.content.ClipData.newPlainText("diag", text))
             }
             .show()
+    }
+
+    // ---------- hidden Jilong wardrobe ----------
+    private fun wardrobeImage(outfit: JilongOutfit): Int = when (outfit) {
+        JilongOutfit.SCHOLAR -> R.drawable.jilong_header
+        JilongOutfit.SWIMWEAR -> R.drawable.jilong_swimwear
+        JilongOutfit.PREPPY -> R.drawable.jilong_preppy
+        JilongOutfit.GOWN -> R.drawable.jilong_gown
+    }
+
+    private fun refreshJilongHeader() {
+        if (!JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) return
+        val outfit = store.jilongOutfit
+        findViewById<ImageView>(R.id.jilongHeaderImage).apply {
+            setImageResource(wardrobeImage(outfit))
+            contentDescription = "霁珑 · " + outfit.title
+        }
+        findViewById<TextView>(R.id.jilongOutfitCaption).text = "白龙贤者 · " + outfit.subtitle
+    }
+
+    /** 私人入口只挂在已解锁且正在使用专属主题时可见的翡翠星坠。 */
+    private fun showJilongWardrobe() {
+        if (!JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) return
+        val panel = layoutInflater.inflate(R.layout.dialog_jilong_wardrobe, null, false)
+        val preview = panel.findViewById<ImageView>(R.id.wardrobePreview)
+        val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
+        val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
+        val options = linkedMapOf(
+            R.id.wardrobeScholar to JilongOutfit.SCHOLAR,
+            R.id.wardrobeSwimwear to JilongOutfit.SWIMWEAR,
+            R.id.wardrobePreppy to JilongOutfit.PREPPY,
+            R.id.wardrobeGown to JilongOutfit.GOWN
+        )
+        var selected = store.jilongOutfit
+        fun updatePreview(outfit: JilongOutfit) {
+            preview.setImageResource(wardrobeImage(outfit))
+            preview.contentDescription = "衣橱预览 · " + outfit.title
+            caption.text = outfit.description
+        }
+        radio.check(options.entries.first { it.value == selected }.key)
+        updatePreview(selected)
+        radio.setOnCheckedChangeListener { _, id ->
+            options[id]?.let { selected = it; updatePreview(it) }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("✦ 霁珑的私人衣橱")
+            .setView(panel)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("确认换装") { _, _ ->
+                if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
+                    store.jilongOutfit = selected
+                    refreshJilongHeader()
+                    Toast.makeText(this, "已换装 · " + selected.subtitle, Toast.LENGTH_SHORT).show()
+                }
+            }.show()
     }
 
     // ---------- menu ----------
