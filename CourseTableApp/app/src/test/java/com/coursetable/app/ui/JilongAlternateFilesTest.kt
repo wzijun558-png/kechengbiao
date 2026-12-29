@@ -32,4 +32,19 @@ class JilongAlternateFilesTest {
         retained.recycle()
         assertFalse(JilongAlternateFiles.importImage(context, JilongOutfit.TIDE, Uri.fromFile(valid)))
     }
+    @Test fun legacyMigrationAndDeleteStayIsolatedAndPreserveBytes() {
+        val ctx=RuntimeEnvironment.getApplication()
+        val old=File(File(ctx.filesDir,"wardrobe_variants").apply { mkdirs() },"SCHOLAR.img")
+        val b=Bitmap.createBitmap(18,24,Bitmap.Config.ARGB_8888)
+        old.outputStream().use { assertTrue(b.compress(Bitmap.CompressFormat.PNG,100,it)) };b.recycle()
+        val original=old.readBytes()
+        JilongAlternateFiles.migrate(ctx)
+        val migrated=File(ctx.noBackupFilesDir,"wardrobe_variants/SCHOLAR.img")
+        assertTrue(migrated.exists())
+        assertArrayEquals(original,migrated.readBytes())
+        assertFalse(old.exists())
+        assertTrue(JilongAlternateFiles.hasImage(ctx,JilongOutfit.SCHOLAR))
+        assertTrue(JilongAlternateFiles.delete(ctx,JilongOutfit.SCHOLAR))
+        assertFalse(JilongAlternateFiles.hasImage(ctx,JilongOutfit.SCHOLAR))
+    }
 }

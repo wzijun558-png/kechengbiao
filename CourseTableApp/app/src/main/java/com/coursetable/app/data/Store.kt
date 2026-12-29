@@ -117,6 +117,18 @@ class Store(context: Context) {
                 sp.edit().putString(KEY_JILONG_OUTFIT, com.coursetable.app.engine.JilongOutfit.current(value).name).apply()
         }
 
+    /** Persist only bundled original/alternate choices. Local images are never a saved selection. */
+    fun jilongAlternate(outfit: com.coursetable.app.engine.JilongOutfit): Boolean =
+        outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
+            sp.getBoolean("jilong_art_alternate_v1_" + outfit.name, false)
+
+    fun setJilongAlternate(outfit: com.coursetable.app.engine.JilongOutfit, alternate: Boolean) {
+        if (outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
+            com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme)) {
+            sp.edit().putBoolean("jilong_art_alternate_v1_" + outfit.name, alternate).apply()
+        }
+    }
+
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)
 
     fun clearSchedule() {

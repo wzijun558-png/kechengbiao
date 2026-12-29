@@ -3,23 +3,64 @@ package com.coursetable.app.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.AtomicFile
 import com.coursetable.app.engine.JilongOutfit
 import java.io.File
 
-/** 用户选取的静态图片保存在应用私有目录，以稳定衣装键区分；与课程数据无关。 */
+/** Device-local, non-backed-up images; stable outfit IDs preserve earlier imported files. */
 object JilongAlternateFiles {
     private const val MAX_BYTES = 12 * 1024 * 1024
     private const val MAX_EDGE = 4096
+    private fun folder(context: Context) = File(context.noBackupFilesDir, "wardrobe_variants")
     private fun asset(context: Context, outfit: JilongOutfit): File =
+        File(folder(context), outfit.name + ".img")
+    private fun legacy(context: Context, outfit: JilongOutfit): File =
         File(File(context.filesDir, "wardrobe_variants"), outfit.name + ".img")
 
+    @Synchronized
+    fun migrate(context: Context) {
+        JilongOutfit.selectable().forEach { migratedFile(context, it) }
+    }
+
+    private fun migratedFile(context: Context, outfit: JilongOutfit): File {
+        val destination = asset(context, outfit)
+        val old = AtomicFile(legacy(context, outfit))
+        // Let AtomicFile recover an interrupted legacy write before deciding whether it exists.
+        if (destination.exists()) return destination
+        try {
+            old.openRead().use { input ->
+                destination.parentFile?.mkdirs()
+                val target = AtomicFile(destination)
+                val stream = target.startWrite()
+                try {
+                    input.copyTo(stream)
+                    target.finishWrite(stream)
+                    // Delete only after the complete copy has been committed.
+                    old.delete()
+                } catch (error: Exception) {
+                    target.failWrite(stream)
+                    return old.baseFile
+                }
+            }
+        } catch (_: Exception) {
+            if (old.baseFile.exists()) return old.baseFile
+        }
+        return destination
+    }
+
+    @Synchronized
+    fun hasImage(context: Context, outfit: JilongOutfit): Boolean =
+        outfit in JilongOutfit.selectable() && migratedFile(context, outfit).isFile
+
+    @Synchronized
     fun importImage(context: Context, outfit: JilongOutfit, uri: Uri): Boolean {
         if (outfit !in JilongOutfit.selectable()) return false
         val destination = asset(context, outfit)
         destination.parentFile?.mkdirs()
-        val scratch = try { File.createTempFile("wardrobe-", ".tmp", context.cacheDir) } catch (_: Exception) { return false }
+        val scratch = try { File.createTempFile("wardrobe-", ".tmp", folder(context)) } catch (_: Exception) { return false }
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 scratch.outputStream().use { output ->
@@ -39,13 +80,14 @@ object JilongAlternateFiles {
             if (options.outWidth !in 1..MAX_EDGE || options.outHeight !in 1..MAX_EDGE ||
                 options.outWidth.toLong() * options.outHeight > 12_000_000L ||
                 options.outMimeType !in setOf("image/png","image/jpeg","image/webp")) return false
-            val probe = BitmapFactory.decodeFile(scratch.path) ?: return false
+            val probe = decode(scratch) ?: return false
             probe.recycle()
             val atomic = AtomicFile(destination)
             val stream = atomic.startWrite()
             try {
                 scratch.inputStream().use { it.copyTo(stream) }
                 atomic.finishWrite(stream)
+                AtomicFile(legacy(context, outfit)).delete()
             } catch (error: Exception) {
                 atomic.failWrite(stream)
                 return false
@@ -58,10 +100,52 @@ object JilongAlternateFiles {
         }
     }
 
+    @Synchronized
+    fun delete(context: Context, outfit: JilongOutfit): Boolean {
+        if (outfit !in JilongOutfit.selectable()) return false
+        AtomicFile(asset(context, outfit)).delete()
+        AtomicFile(legacy(context, outfit)).delete()
+        return !asset(context, outfit).exists() && !legacy(context, outfit).exists()
+    }
+
+    @Synchronized
     fun read(context: Context, outfit: JilongOutfit): Bitmap? {
-        val file = asset(context, outfit)
+        if (outfit !in JilongOutfit.selectable()) return null
+        val file = migratedFile(context, outfit)
         return try {
-            AtomicFile(file).openRead().use { BitmapFactory.decodeStream(it) }
+            AtomicFile(file).openRead().close()
+            decode(file)
         } catch (_: Exception) { null }
+    }
+
+    private fun decode(file: File): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth !in 1..MAX_EDGE || bounds.outHeight !in 1..MAX_EDGE ||
+            bounds.outWidth.toLong() * bounds.outHeight > 12_000_000L ||
+            bounds.outMimeType !in setOf("image/png", "image/jpeg", "image/webp")) return null
+        // Bound memory even on small devices. Keep the original bytes intact on disk.
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
+        val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
+            inSampleSize = sample
+        }) ?: return null
+        val orientation = runCatching { ExifInterface(file.path).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+            .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f,1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f,-1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.setRotate(90f); matrix.postScale(-1f,1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(-90f); matrix.postScale(-1f,1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+        }
+        if (matrix.isIdentity) return bitmap
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true).also {
+            if (it !== bitmap) bitmap.recycle()
+        }
     }
 }

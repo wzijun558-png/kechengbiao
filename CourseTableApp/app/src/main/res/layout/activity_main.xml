@@ -15,7 +15,7 @@
         app:titleTextColor="?attr/colorOnPrimary"
         app:navigationIconTint="?attr/colorOnPrimary" />
 
-    <!-- 隐藏专属主题：插画原图保持 3:1 比例，前景文案独立叠放，不遮住右侧角色。 -->
+    <!-- 专属主题：共用画幅适配组件，前景文案独立叠放。 -->
     <FrameLayout
         android:id="@+id/jilongBanner"
         android:layout_width="match_parent"
@@ -26,12 +26,9 @@
         android:background="@drawable/bg_jilong_banner"
         android:clipToOutline="true"
         android:visibility="gone">
-        <ImageView
+        <com.coursetable.app.ui.JilongThemeArtView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:maxHeight="156dp"
-            android:scaleType="fitCenter"
             android:id="@+id/jilongHeaderImage"
             android:contentDescription="星辰图书馆，白龙贤者霁珑" />
         <LinearLayout

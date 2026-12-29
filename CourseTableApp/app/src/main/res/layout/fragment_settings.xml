@@ -45,6 +45,14 @@
                 android:text="打开衣橱" />
             </LinearLayout>
         </LinearLayout>
+        <com.coursetable.app.ui.JilongThemeArtView
+            android:id="@+id/settingsJilongArtwork"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            android:clickable="true"
+            android:focusable="true" />
         <TextView
             android:id="@+id/settingsScheduleInfo"
             android:layout_width="match_parent"

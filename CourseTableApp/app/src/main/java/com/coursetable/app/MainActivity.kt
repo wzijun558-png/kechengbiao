@@ -2,6 +2,13 @@ package com.coursetable.app
 
 import android.Manifest
 import android.app.Dialog
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.WindowManager
+import com.coursetable.app.ui.JilongThemeArtView
+import com.coursetable.app.ui.JilongArtSource
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -73,15 +80,34 @@ class MainActivity : AppCompatActivity() {
     private var activeSubTag: String? = null
 
     private var pendingAlternate: JilongOutfit? = null
+    private var pendingCredential: JilongOutfit? = null
+    // Session-only. Never restore authorization, bitmap, or local selection from saved state.
+    private var localAccess: JilongOutfit? = null
+    private var localArt: Bitmap? = null
+    private var secureForLocal = false
+    private var lockGeneration = 0
+    private var wardrobeDialog: androidx.appcompat.app.AlertDialog? = null
+    private var privateDialog: androidx.appcompat.app.AlertDialog? = null
+    private var localViewer: Dialog? = null
+    private var wardrobeRefresh: (() -> Unit)? = null
+
+    private val credentialPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val outfit = pendingCredential
+        pendingCredential = null
+        if (result.resultCode == Activity.RESULT_OK && outfit != null &&
+            ::store.isInitialized && JilongLook.active(store)?.outfit == outfit) {
+            beginLocalAccess(outfit)
+            showLocalManager(outfit)
+        }
+    }
+
     private val alternatePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val outfit = pendingAlternate
         pendingAlternate = null
-        if (outfit != null && JilongLook.active(store) != null) {
-            val imported = uri != null && JilongAlternateFiles.importImage(this, outfit, uri)
-            if (uri != null) {
-                Toast.makeText(this, if (imported) "图片已导入" else "导入失败，旧图片已保留", Toast.LENGTH_SHORT).show()
-            }
-            showJilongArt(JilongLook.of(outfit).bannerRes, outfit.title, startAlternate = imported)
+        // Returning from the external picker must not reopen or display a private image.
+        if (outfit != null && ::store.isInitialized && JilongLook.active(store) != null && uri != null) {
+            val imported = JilongAlternateFiles.importImage(this, outfit, uri)
+            Toast.makeText(this, if (imported) "已保存在本机，请重新验证后使用" else "导入失败，旧图片已保留", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -89,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         pendingAlternate = savedInstanceState?.getString("pendingAlternate")?.let { JilongOutfit.restore(it) }
 
         store = Store(this)
+        JilongAlternateFiles.migrate(this)
         setTheme(when (store.theme) {
             com.coursetable.app.engine.ThemeChoice.LILAC -> R.style.Theme_CourseTable_Lilac
             com.coursetable.app.engine.ThemeChoice.MINT -> R.style.Theme_CourseTable_Mint
@@ -196,6 +223,7 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (localAccess != null) { lockLocalArt(); return }
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         if (bottomNav.visibility == android.view.View.GONE) {
             goBackToMain()
@@ -494,6 +522,179 @@ class MainActivity : AppCompatActivity() {
     // ---------- hidden Jilong wardrobe ----------
     private fun wardrobeImage(outfit: JilongOutfit): Int = JilongLook.of(outfit).bannerRes
 
+    private fun publicArtSource(outfit: JilongOutfit): JilongArtSource =
+        if (store.jilongAlternate(outfit)) JilongArtSource.ALTERNATE else JilongArtSource.ORIGINAL
+
+    fun bindJilongArtwork(view: JilongThemeArtView, look: JilongLook) {
+        val bitmap = localArt.takeIf { localAccess == look.outfit && store.jilongOutfit == look.outfit }
+        view.bind(look, if (bitmap != null) JilongArtSource.LOCAL else publicArtSource(look.outfit), bitmap)
+    }
+
+    private fun refreshJilongArtwork() {
+        val look = JilongLook.active(store) ?: return
+        findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)?.let { bindJilongArtwork(it, look) }
+        findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)?.let { bindJilongArtwork(it, look) }
+        wardrobeRefresh?.invoke()
+    }
+
+    private fun choosePublicArt(outfit: JilongOutfit, alternate: Boolean) {
+        store.setJilongAlternate(outfit, alternate)
+        // Choosing a normal bundled image is an explicit exit from local-image mode.
+        if (localAccess == outfit) lockLocalArt() else refreshJilongArtwork()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestLocalAccess(outfit: JilongOutfit) {
+        if (JilongLook.active(store)?.outfit != outfit) {
+            Toast.makeText(this, "请先确认换装，再打开本地衣橱", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (localAccess == outfit) { showLocalManager(outfit); return }
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!keyguard.isDeviceSecure) {
+            MaterialAlertDialogBuilder(this).setTitle("本地衣橱已锁定")
+                .setMessage("请先在系统设置启用屏幕锁定（PIN、图案或密码）。本地图片不会在未验证时显示。")
+                .setPositiveButton("知道了", null).show()
+            return
+        }
+        val intent = keyguard.createConfirmDeviceCredentialIntent("本地衣橱", "使用设备锁屏凭据验证")
+        if (intent == null) {
+            Toast.makeText(this, "设备验证暂不可用，本地衣橱保持锁定", Toast.LENGTH_LONG).show()
+            return
+        }
+        pendingCredential = outfit
+        wardrobeDialog?.dismiss()
+        try { credentialPicker.launch(intent) } catch (_: Exception) {
+            pendingCredential = null
+            Toast.makeText(this, "设备验证暂不可用，本地衣橱保持锁定", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Called only after the device credential succeeds. Separated for deterministic UI tests. */
+    private fun beginLocalAccess(outfit: JilongOutfit) {
+        if (JilongLook.active(store)?.outfit != outfit) return
+        lockGeneration++
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        secureForLocal = true
+        localAccess = outfit
+    }
+
+    private fun showLocalManager(outfit: JilongOutfit) {
+        if (localAccess != outfit || JilongLook.active(store)?.outfit != outfit) return
+        wardrobeDialog?.dismiss()
+        privateDialog?.dismiss()
+        val has = JilongAlternateFiles.hasImage(this, outfit)
+        val labels = listOf(if (has) "在课表中使用本地图片" else "在课表中使用本地图片（未导入）",
+            "从本机导入或替换", "删除本地图片", "退出并锁定")
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("本地衣橱 · " + outfit.subtitle)
+            .setItems(labels.toTypedArray()) { _, index ->
+                if (localAccess != outfit) return@setItems
+                when(index) {
+                    0 -> {
+                        val bitmap = JilongAlternateFiles.read(this,outfit)
+                        if (bitmap == null) {
+                            Toast.makeText(this,"无可用本地图片，继续显示已选原画或异画",Toast.LENGTH_SHORT).show()
+                            lockLocalArt()
+                        } else {
+                            localArt = bitmap
+                            refreshJilongArtwork()
+                        }
+                    }
+                    1 -> {
+                        pendingAlternate = outfit
+                        lockLocalArt()
+                        try { alternatePicker.launch("image/*") } catch (_: Exception) {
+                            pendingAlternate = null
+                            Toast.makeText(this,"无法打开系统图片选择器",Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    2 -> {
+                        val confirm = MaterialAlertDialogBuilder(this)
+                            .setTitle("删除此衣装的本地图片？")
+                            .setMessage("原画、异画和课表数据不受影响。")
+                            .setNegativeButton("取消", null)
+                            .setPositiveButton("删除") { _, _ ->
+                                if (localAccess == outfit) {
+                                    val deleted = JilongAlternateFiles.delete(this, outfit)
+                                    lockLocalArt()
+                                    Toast.makeText(this, if (deleted) "本地图片已删除" else "删除未完成",Toast.LENGTH_SHORT).show()
+                                }
+                            }.create()
+                        confirm.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        privateDialog = confirm
+                        confirm.show()
+                        confirm.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        confirm.setOnDismissListener { if (privateDialog === confirm) privateDialog = null }
+                    }
+                    3 -> lockLocalArt()
+                }
+            }
+            .setNegativeButton("返回", null).create()
+        privateDialog = dialog
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.setOnDismissListener { if (privateDialog === dialog) privateDialog = null }
+    }
+
+    private fun schedulePublicWindow() {
+        val generation = ++lockGeneration
+        // Keep FLAG_SECURE through the frame replacing local imagery, including recents capture
+        // during onPause; unlock only after the next public frames while this activity is resumed.
+        val decor = window.decorView
+        decor.postOnAnimation {
+            decor.postOnAnimation {
+                if (generation == lockGeneration && localAccess == null &&
+                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    secureForLocal = false
+                }
+            }
+        }
+    }
+
+    private fun lockLocalArt(allowPublicWindow: Boolean = true) {
+        if (localAccess == null && !secureForLocal) return
+        localAccess = null
+        localArt = null
+        lockGeneration++
+        // Replace also the live Settings and wardrobe preview before dropping any secure window.
+        refreshJilongArtwork()
+        localViewer?.let {
+            it.findViewById<ImageView>(R.id.jilongFullArtImage)?.setImageDrawable(null)
+            it.dismiss()
+        }
+        localViewer = null
+        privateDialog?.dismiss()
+        privateDialog = null
+        if (secureForLocal) {
+            wardrobeDialog?.dismiss()
+            if (allowPublicWindow) schedulePublicWindow()
+        }
+    }
+
+    fun showSelectedJilongArt(outfit: JilongOutfit) {
+        val bitmap = localArt.takeIf { localAccess == outfit && store.jilongOutfit == outfit }
+        if (bitmap == null) { showJilongArt(wardrobeImage(outfit),outfit.title); return }
+        val dialog = Dialog(this, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL;setBackgroundColor(Color.rgb(26,22,33)) }
+        val close = Button(this).apply { text = "关闭";setOnClickListener { dialog.dismiss() } }
+        val full = JilongZoomImageView(this).apply { id = R.id.jilongFullArtImage;setImageBitmap(bitmap);contentDescription="本地图片" }
+        layout.addView(close,LinearLayout.LayoutParams(-1,-2))
+        layout.addView(full,LinearLayout.LayoutParams(-1,0,1f))
+        dialog.setContentView(layout)
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        localViewer = dialog
+        dialog.setOnDismissListener {
+            full.setImageDrawable(null)
+            if (localViewer === dialog) localViewer = null
+        }
+        dialog.show()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.window?.setLayout(-1,-1)
+    }
+
     /** 背景及边框随衣装更新；全局 Material 颜色由同一套主题资源在重建时应用。 */
     private fun refreshJilongAppearance() {
         val look = JilongLook.active(store) ?: return
@@ -506,10 +707,7 @@ class MainActivity : AppCompatActivity() {
             intArrayOf(ColorUtils.setAlphaComponent(look.primary,235),ColorUtils.setAlphaComponent(look.primary,180),ColorUtils.setAlphaComponent(look.primary,80))).apply { cornerRadius=6f*resources.displayMetrics.density }
         findViewById<TextView>(R.id.jilongBannerTitle).setTextColor(look.surface)
         findViewById<TextView>(R.id.jilongOutfitCaption).setTextColor(look.surface)
-        findViewById<ImageView>(R.id.jilongHeaderImage).apply {
-            setImageResource(look.bannerRes)
-            contentDescription = "霁珑 · " + outfit.title
-        }
+        refreshJilongArtwork()
         findViewById<ImageView>(R.id.jilongHeaderChibi).apply {
             setImageResource(look.chibiRes)
             contentDescription = "Q版霁珑 · " + outfit.title
@@ -545,12 +743,12 @@ class MainActivity : AppCompatActivity() {
     fun showJilongWardrobe() {
         if (!JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) return
         val panel = layoutInflater.inflate(R.layout.dialog_jilong_wardrobe, null, false)
-        val preview = panel.findViewById<ImageView>(R.id.wardrobePreview)
+        wardrobeDialog?.dismiss()
+        val preview = panel.findViewById<JilongThemeArtView>(R.id.wardrobePreview)
         val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
         val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
         val scroll=panel.findViewById<ScrollView>(R.id.wardrobeScroll)
         val safeScrollDp=(resources.configuration.screenHeightDp*.29f).toInt().coerceIn(106,330)
-        preview.maxHeight=(resources.configuration.screenHeightDp*.19f).toInt().coerceIn(72,115).let { (it*resources.displayMetrics.density).toInt() }
         scroll.layoutParams=scroll.layoutParams.apply { height=(safeScrollDp*resources.displayMetrics.density).toInt() }
         var selected = store.jilongOutfit
         val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
@@ -602,10 +800,16 @@ class MainActivity : AppCompatActivity() {
         }
         options.forEach { (id,outfit) -> panel.findViewById<TextView>(id).text = outfit.title }
         val previewFrame=panel.findViewById<View>(R.id.wardrobePreviewFrame)
+        val originalButton=panel.findViewById<Button>(R.id.wardrobeOriginalButton)
+        val alternateButton=panel.findViewById<Button>(R.id.wardrobeLightButton)
+        val privateButton=panel.findViewById<Button>(R.id.wardrobePrivateButton)
         fun updatePreview(outfit: JilongOutfit) {
-            preview.setImageResource(wardrobeImage(outfit))
-            preview.contentDescription = "衣橱预览 · " + outfit.title
             val look=JilongLook.of(outfit)
+            bindJilongArtwork(preview,look)
+            originalButton.text=if(preview.displayedSource==JilongArtSource.ORIGINAL) "原画 ✓" else "原画"
+            alternateButton.text=if(preview.displayedSource==JilongArtSource.ALTERNATE) "异画 ✓" else "异画"
+            alternateButton.isEnabled=look.galleryAlternate(this)!=0
+            privateButton.text=if(preview.displayedSource==JilongArtSource.LOCAL) "本地衣橱 ✓" else "本地衣橱"
             if(gallery.visibility==View.VISIBLE) {
                 chibi.setImageResource(look.chibiRes)
                 scenePreview.setImageResource(look.sceneRes)
@@ -635,27 +839,40 @@ class MainActivity : AppCompatActivity() {
         radio.check(options.entries.first { it.value == selected }.key)
         scroll.post { radio.findViewById<View>(radio.checkedRadioButtonId)?.let { scroll.smoothScrollTo(0,it.top) } }
         updatePreview(selected)
-        preview.setOnClickListener { showJilongArt(wardrobeImage(selected),selected.title) }
-        panel.findViewById<View>(R.id.wardrobeLightButton).setOnClickListener {
-            showJilongArt(wardrobeImage(selected), selected.title, startAlternate = true)
-        }
+        wardrobeRefresh = { updatePreview(selected) }
+        preview.setOnClickListener { showSelectedJilongArt(selected) }
+        originalButton.setOnClickListener { choosePublicArt(selected,false) }
+        alternateButton.setOnClickListener { choosePublicArt(selected,true) }
+        privateButton.setOnClickListener { requestLocalAccess(selected) }
         radio.setOnCheckedChangeListener { _, id ->
             options[id]?.let { selected = it; updatePreview(it) }
         }
-        MaterialAlertDialogBuilder(this)
+        val wardrobe = MaterialAlertDialogBuilder(this)
             .setTitle("✦ 霁珑的私人衣橱")
             .setView(panel)
             .setNegativeButton("取消", null)
             .setPositiveButton("确认换装") { _, _ ->
                 if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
                     if(store.jilongOutfit != selected) {
+                        lockLocalArt()
                         store.jilongOutfit = selected
                         refreshJilongAppearance()
                         Toast.makeText(this, "已换装 · " + selected.subtitle, Toast.LENGTH_SHORT).show()
                         recreate()
                     }
                 }
-            }.show()
+            }.create()
+        wardrobeDialog = wardrobe
+        if (secureForLocal) wardrobe.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        wardrobe.show()
+        if (secureForLocal) wardrobe.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        wardrobe.setOnDismissListener {
+            preview.setImageDrawable(null)
+            if (wardrobeDialog === wardrobe) {
+                wardrobeRefresh = null
+                wardrobeDialog = null
+            }
+        }
     }
 
     /** 仅已解锁的专属主题可打开原尺寸画作查看器，不生成额外图片或联网。 */
@@ -683,23 +900,12 @@ class MainActivity : AppCompatActivity() {
         val chosenLook = JilongLook.values().firstOrNull { it.bannerRes == res && it.outfit in JilongOutfit.selectable() }
         if(chosenLook != null) {
             val alternateRes = chosenLook.galleryAlternate(this)
-            val imported = JilongAlternateFiles.read(this, chosenLook.outfit)
             val toggle = Button(this).apply {
                 id = R.id.jilongArtVariant
-                text = "轻装"
-                isEnabled = imported != null || alternateRes != 0
-            }
-            val importButton = Button(this).apply {
-                text = "导入"
-                contentDescription = "导入当前衣装的轻装图片"
-                setOnClickListener {
-                    pendingAlternate = chosenLook.outfit
-                    dialog.dismiss()
-                    alternatePicker.launch("image/*")
-                }
+                text = "异画"
+                isEnabled = alternateRes != 0
             }
             bar.addView(toggle, LinearLayout.LayoutParams(-2,-2))
-            bar.addView(importButton, LinearLayout.LayoutParams(-2,-2))
 
             val jade=ImageView(this).apply {
                 id=R.id.jilongGalleryJade
@@ -714,17 +920,16 @@ class MainActivity : AppCompatActivity() {
             fun switchVariant() {
                 if (!dialog.isShowing || JilongLook.active(store)==null || !toggle.isEnabled) return
                 alternate = !alternate
-                if (!alternate) full.setImageResource(res)
-                else if (imported != null) full.setImageBitmap(imported)
-                else full.setImageResource(alternateRes)
-                full.contentDescription = title + if (alternate) " · 轻装" else " · 原装"
-                toggle.text = if (alternate) "原装" else "轻装"
+                if (!alternate) full.setImageResource(res) else full.setImageResource(alternateRes)
+                full.contentDescription = title + if (alternate) " · 异画" else " · 原画"
+                toggle.text = if (alternate) "原画" else "异画"
                 full.resetFit()
+                choosePublicArt(chosenLook.outfit,alternate)
             }
             toggle.setOnClickListener { switchVariant() }
             val hold=JilongGalleryHold(jade) { switchVariant() }
             dialog.setOnDismissListener { hold.cancel() }
-            dialog.setOnShowListener { if (startAlternate && toggle.isEnabled) switchVariant() }
+            dialog.setOnShowListener { if ((startAlternate || store.jilongAlternate(chosenLook.outfit)) && toggle.isEnabled) switchVariant() }
         }
         root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)
@@ -756,8 +961,14 @@ class MainActivity : AppCompatActivity() {
             .setView(panel).setPositiveButton("关闭",null).show()
     }
 
+    override fun onPause() {
+        if (::store.isInitialized) lockLocalArt(false)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (secureForLocal && localAccess == null) schedulePublicWindow()
         if(::store.isInitialized && JilongLook.active(store)!=null) {
             findViewById<TextView>(R.id.jilongOutfitCaption)?.text =
                 JilongGreeting.forHour(LocalTime.now().hour)+" · "+store.jilongOutfit.subtitle

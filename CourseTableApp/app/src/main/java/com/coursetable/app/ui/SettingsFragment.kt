@@ -56,6 +56,11 @@ class SettingsFragment : Fragment() {
                 contentDescription="Q版霁珑 · "+look.outfit.title
                 setOnClickListener { act.showJilongArt(portraitRes,"Q版霁珑 · "+look.outfit.title) }
             }
+            v.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork).apply {
+                visibility = View.VISIBLE
+                act.bindJilongArtwork(this,look)
+                setOnClickListener { act.showSelectedJilongArt(look.outfit) }
+            }
             v.findViewById<View>(R.id.settingsJilongWardrobe).setOnClickListener { act.showJilongWardrobe() }
             v.findViewById<TextView>(R.id.settingsJilongGreeting).text =
                 JilongGreeting.forHour(LocalTime.now().hour)+"，愿今日学习顺遂。\n"+look.sceneTitle

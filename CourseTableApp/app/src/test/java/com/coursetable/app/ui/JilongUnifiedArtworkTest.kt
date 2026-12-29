@@ -1,0 +1,257 @@
+package com.coursetable.app.ui
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.RadioGroup
+import androidx.appcompat.app.AlertDialog
+import com.coursetable.app.MainActivity
+import com.coursetable.app.R
+import com.coursetable.app.data.Store
+import com.coursetable.app.engine.JilongOutfit
+import com.coursetable.app.engine.ThemeChoice
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import kotlin.math.abs
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[32], qualifiers="w360dp-h780dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class JilongUnifiedArtworkTest {
+    private fun setupStore(): Store = Store(RuntimeEnvironment.getApplication()).apply {
+        unlockJilong(); theme=ThemeChoice.JILONG; jilongOutfit=JilongOutfit.SCHOLAR; notifyEnabled=false
+    }
+
+    private fun layout(view: View, width: Int, height: Int? = null) {
+        view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height ?: 0,if(height==null) View.MeasureSpec.UNSPECIFIED else View.MeasureSpec.EXACTLY))
+        view.layout(0,0,view.measuredWidth,view.measuredHeight)
+    }
+
+    private fun assertGeometry(view: JilongThemeArtView, safe: Boolean) {
+        val d = view.drawable
+        assertNotNull(d)
+        val r = view.artworkRect()
+        assertTrue("complete image inside frame", r.left>=-.01f && r.top>=-.01f &&
+            r.right<=view.width+.01f && r.bottom<=view.height+.01f)
+        assertTrue("no distortion", abs(r.width()/r.height()-d.intrinsicWidth.toFloat()/d.intrinsicHeight)<.002f)
+        if(safe) assertTrue("avoid text strip",r.left>=view.width*.5f-.01f)
+    }
+
+    @Test fun everySelectableOriginalAlternateUsesStableGeometryAndIndependentPreference() {
+        val store=setupStore()
+        val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity=controller.get()
+        val header=activity.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        activity.showJilongWardrobe()
+        val dialog=ShadowDialog.getLatestDialog() as AlertDialog
+        val radio=dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!
+        val preview=dialog.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!
+        val original=dialog.findViewById<Button>(R.id.wardrobeOriginalButton)!!
+        val alternate=dialog.findViewById<Button>(R.id.wardrobeLightButton)!!
+        val outfits=JilongOutfit.selectable()
+        assertEquals(31,outfits.size)
+        assertEquals(31,radio.childCount)
+        for((index,outfit) in outfits.withIndex()) {
+            val look=JilongLook.of(outfit)
+            radio.check(radio.getChildAt(index).id)
+            assertTrue(original.performClick())
+            activity.bindJilongArtwork(header,look)
+            layout(header,608); layout(preview,608)
+            val height=header.height
+            assertEquals(height,preview.height)
+            assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
+            assertEquals(outfit,preview.displayedOutfit)
+            assertGeometry(header,false);assertGeometry(preview,false)
+            assertTrue(alternate.performClick())
+            activity.bindJilongArtwork(header,look)
+            layout(header,608);layout(preview,608)
+            assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
+            assertEquals(JilongArtSource.ALTERNATE,preview.displayedSource)
+            assertEquals(height,header.height);assertEquals(height,preview.height)
+            assertEquals(header.artworkRect(),preview.artworkRect())
+            assertGeometry(header,true);assertGeometry(preview,true)
+            assertTrue(Store(RuntimeEnvironment.getApplication()).jilongAlternate(outfit))
+            assertEquals(look.sceneRes, JilongLook.of(outfit).sceneRes)
+            assertEquals(look.chibiRes,JilongLook.of(outfit).chibiRes)
+            // No picture capture here: this validates every actual resource without publishing it.
+        }
+        assertFalse(store.jilongAlternate(JilongOutfit.TIDE))
+        store.setJilongAlternate(JilongOutfit.SCHOLAR,false)
+        assertFalse(store.jilongAlternate(JilongOutfit.SCHOLAR))
+        assertTrue(store.jilongAlternate(JilongOutfit.WEDDING_WHITE))
+        dialog.dismiss()
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun actualHeaderAndSettingsSwitchImmediatelyAndRestoreAfterRestart() {
+        val store=setupStore()
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        act.openSettings();act.supportFragmentManager.executePendingTransactions()
+        val settings=act.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)
+        val q=act.findViewById<ImageView>(R.id.settingsJilongPortrait)
+        val scene=act.findViewById<ImageView>(R.id.jilongScene)
+        val beforeQ=q.drawable
+        val beforeScene=scene.drawable
+        act.showJilongWardrobe()
+        val dialog=ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.findViewById<Button>(R.id.wardrobeLightButton)!!.performClick())
+        val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
+        assertEquals(JilongArtSource.ALTERNATE,settings.displayedSource)
+        assertSame(beforeQ,q.drawable);assertSame(beforeScene,scene.drawable)
+        dialog.dismiss();ctrl.pause().stop().destroy()
+        val next=Robolectric.buildActivity(MainActivity::class.java).setup()
+        assertEquals(JilongArtSource.ALTERNATE,next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
+        next.pause().stop().destroy()
+        assertTrue(store.jilongAlternate(JilongOutfit.SCHOLAR))
+    }
+
+    private fun fixture(width: Int,height: Int): Bitmap = Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888).apply {
+        val canvas=Canvas(this)
+        canvas.drawColor(Color.rgb(25,93,108))
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.rgb(219,189,112) }
+        canvas.drawCircle(width*.5f,height*.24f,height*.16f,paint)
+        paint.color=Color.rgb(133,104,180)
+        canvas.drawRoundRect(width*.18f,height*.43f,width*.82f,height*.89f,width*.05f,width*.05f,paint)
+    }
+
+    private fun importFixture(outfit: JilongOutfit) {
+        val ctx=RuntimeEnvironment.getApplication()
+        val f=File(ctx.cacheDir,"neutral-fixture.png")
+        val b=fixture(90,120);f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG,100,it) };b.recycle()
+        assertTrue(JilongAlternateFiles.importImage(ctx,outfit,Uri.fromFile(f)))
+        f.delete()
+    }
+
+    private fun authorizeForTest(act: MainActivity, outfit: JilongOutfit) {
+        // Test the post-device-auth transition deterministically; the OS prompt itself is not simulated.
+        MainActivity::class.java.getDeclaredMethod("beginLocalAccess",JilongOutfit::class.java).apply { isAccessible=true }
+            .invoke(act,outfit)
+        MainActivity::class.java.getDeclaredMethod("showLocalManager",JilongOutfit::class.java).apply { isAccessible=true }
+            .invoke(act,outfit)
+    }
+
+    @Test fun localImageRequiresSessionAndRestoresSavedPublicChoiceOnLockAndRecreation() {
+        val store=setupStore()
+        store.setJilongAlternate(JilongOutfit.SCHOLAR,true)
+        importFixture(JilongOutfit.SCHOLAR)
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
+        act.openSettings();act.supportFragmentManager.executePendingTransactions()
+        val settings=act.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)
+        authorizeForTest(act,JilongOutfit.SCHOLAR)
+        val manager=ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(act.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        assertTrue(manager.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        manager.listView.performItemClick(manager.listView.getChildAt(0),0,0L)
+        assertEquals(JilongArtSource.LOCAL,header.displayedSource)
+        assertEquals(JilongArtSource.LOCAL,settings.displayedSource)
+        act.showJilongWardrobe()
+        val wardrobe=ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(JilongArtSource.LOCAL,wardrobe.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.displayedSource)
+        assertTrue(wardrobe.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        ctrl.pause()
+        assertFalse(wardrobe.isShowing)
+        assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
+        assertEquals(JilongArtSource.ALTERNATE,settings.displayedSource)
+        assertTrue(act.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        ctrl.stop().destroy()
+        val next=Robolectric.buildActivity(MainActivity::class.java).setup()
+        assertEquals(JilongArtSource.ALTERNATE,next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
+        assertTrue(JilongAlternateFiles.hasImage(RuntimeEnvironment.getApplication(), JilongOutfit.SCHOLAR))
+        next.pause().stop().destroy()
+    }
+
+    @Test fun missingLocalAndRemovedLocalReturnToOriginal() {
+        setupStore()
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        authorizeForTest(act,JilongOutfit.SCHOLAR)
+        var manager=ShadowDialog.getLatestDialog() as AlertDialog
+        manager.listView.performItemClick(manager.listView.getChildAt(0),0,0L)
+        assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
+        importFixture(JilongOutfit.SCHOLAR)
+        authorizeForTest(act,JilongOutfit.SCHOLAR)
+        manager=ShadowDialog.getLatestDialog() as AlertDialog
+        manager.listView.performItemClick(manager.listView.getChildAt(2),2,0L)
+        val confirm=ShadowDialog.getLatestDialog() as AlertDialog
+        confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertFalse(JilongAlternateFiles.hasImage(RuntimeEnvironment.getApplication(),JilongOutfit.SCHOLAR))
+        assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test @Config(qualifiers="w640dp-h360dp-land-xhdpi")
+    fun landscapeAndCompactFramePreserveRatioAndFit() {
+        val store=setupStore()
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        val look=JilongLook.SCHOLAR
+        for(width in listOf(480,608,1200)) {
+            header.bind(look,JilongArtSource.ORIGINAL);layout(header,width); val h=header.height
+            assertGeometry(header,false)
+            header.bind(look,JilongArtSource.ALTERNATE);layout(header,width)
+            assertEquals(h,header.height);assertGeometry(header,true)
+            assertTrue(h<=240)
+            val b=fixture(800,240)
+            header.bind(look,JilongArtSource.LOCAL,b);layout(header,width)
+            assertEquals(h,header.height);assertGeometry(header,true)
+            header.bind(look,JilongArtSource.ORIGINAL);b.recycle()
+        }
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun sideBySideNeutralSourceFixturesUseActualMainActivityRendering() {
+        val store=setupStore()
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        val root=act.findViewById<View>(android.R.id.content)
+        val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        val w=720;val h=1560
+        layout(root,w,h)
+        val output=Bitmap.createBitmap(w*2,h+64,Bitmap.Config.ARGB_8888)
+        val canvas=Canvas(output);canvas.drawColor(Color.WHITE)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK;textSize=28f }
+        canvas.drawText("ORIGINAL / neutral fixture",16f,40f,paint)
+        canvas.drawText("ALTERNATE / neutral fixture",w+16f,40f,paint)
+        for((index,source) in listOf(JilongArtSource.ORIGINAL,JilongArtSource.ALTERNATE).withIndex()) {
+            store.setJilongAlternate(JilongOutfit.SCHOLAR,source==JilongArtSource.ALTERNATE)
+            act.bindJilongArtwork(header,JilongLook.SCHOLAR)
+            val b=if(index==0)fixture(360,120) else fixture(90,120)
+            // Substitute abstract geometry only for the source image, not the measured frame/UI;
+            // no user-imported or bundled alternate art is captured.
+            header.setImageBitmap(b)
+            layout(root,w,h)
+            val page=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(page))
+            canvas.drawBitmap(page,(index*w).toFloat(),64f,null);page.recycle()
+            act.bindJilongArtwork(header,JilongLook.SCHOLAR);b.recycle()
+        }
+        val folder=File("build/jilong-previews").apply { mkdirs() }
+        File(folder,"unified-artwork-neutral-comparison.png").outputStream().use { assertTrue(output.compress(Bitmap.CompressFormat.PNG,100,it)) }
+        output.recycle()
+        ctrl.pause().stop().destroy()
+    }
+}
