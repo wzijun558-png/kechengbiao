@@ -39,7 +39,7 @@ object CourseStyle {
     /** 卡片浅底：同色相的柔和底色（衬深色文字，整体保持简洁）。 */
     fun bgColorOf(index: Int, look: JilongLook? = null): Int {
         val hue = ((index * 137.508f + (look?.hueOffset ?: 0f)) % 360f + 360f) % 360f
-        val base=Color.HSVToColor(floatArrayOf(hue, 0.22f, 0.99f))
+        val base=Color.HSVToColor(floatArrayOf(hue, if (look == null) .22f else .12f, 0.99f))
         return look?.cardWash(base) ?: base
     }
 }
