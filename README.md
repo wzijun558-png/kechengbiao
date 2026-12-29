@@ -1,9 +1,9 @@
 # 课程表 App
 
-当前源码：**2.1.1 正式版（versionCode 13）**。已签名并发布的安装包链接见下方。
+当前版本：**2.1.1 正式版（versionCode 13）**。
 
-- [下载正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.1/course-table-2.1.apk)
-- [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.1)
+- [下载正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.1.1/course-table-2.1.1.apk)
+- [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.1.1)
 - [2.1.1 更新内容](docs/正式版-2.1.1.md) · [2.1 更新内容](docs/正式版-2.1.md) · [2.0 更新内容](docs/正式版-2.0.md) · [签名发布流程](docs/更新发布流程.md)
 
 ## 功能
@@ -15,7 +15,7 @@
 
 ## 安装与升级
 
-从正式发布页下载 `course-table-2.1.apk`。正式版包名 `com.coursetable.app`，签名与原正式分发 APK 一致，可以覆盖升级。独立 Beta 应用的数据不会自动迁移，卸载前请确认不再需要其数据。
+从正式发布页下载 `course-table-2.1.1.apk`。正式版包名 `com.coursetable.app`，签名与原正式分发 APK 一致，可以覆盖升级。独立 Beta 应用的数据不会自动迁移，卸载前请确认不再需要其数据。
 
 ## 项目结构
 
@@ -26,4 +26,4 @@
 
 ## 验证
 
-2.1 的 47 项自动化测试全部通过；正式 APK 经本地签名及发布后完整性校验。真实手机上的锁屏提醒、日历权限和视觉呈现仍需实际设备验证。
+2.1.1 的 48 项自动化测试全部通过；正式 APK 经本地签名及发布后完整性校验。真实手机上的锁屏提醒、日历权限和视觉呈现仍需实际设备验证。
