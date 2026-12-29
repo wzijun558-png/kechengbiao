@@ -49,14 +49,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:text="海风·踏浪 · 泳装"
+                android:text="海风·踏浪 · 比基尼"
                 android:buttonTint="?attr/colorPrimary" />
             <RadioButton
                 android:id="@+id/wardrobePreppy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:text="星院·书香 · 学院制服"
+                android:text="春樱·JK制服"
                 android:buttonTint="?attr/colorPrimary" />
             <RadioButton
                 android:id="@+id/wardrobeGown"

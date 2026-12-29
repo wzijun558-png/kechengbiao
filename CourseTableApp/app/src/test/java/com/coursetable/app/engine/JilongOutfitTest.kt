@@ -16,4 +16,11 @@ class JilongOutfitTest {
         assertEquals(JilongOutfit.SCHOLAR, JilongOutfit.restore("unknown"))
         assertEquals(JilongOutfit.PREPPY, JilongOutfit.restore("PREPPY"))
     }
+    @Test fun correctedOutfitTitlesPreserveStoredKeys() {
+        assertEquals(JilongOutfit.SWIMWEAR, JilongOutfit.restore("SWIMWEAR"))
+        assertEquals(JilongOutfit.PREPPY, JilongOutfit.restore("PREPPY"))
+        assertTrue(JilongOutfit.SWIMWEAR.title.contains("比基尼"))
+        assertTrue(JilongOutfit.PREPPY.title.contains("JK制服"))
+        assertTrue(JilongOutfit.PREPPY.description.contains("水手领"))
+    }
 }

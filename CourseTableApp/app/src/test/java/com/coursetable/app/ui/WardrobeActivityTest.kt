@@ -5,6 +5,7 @@ import android.os.Looper
 import org.robolectric.Shadows.shadowOf
 import android.widget.ImageView
 import android.widget.RadioGroup
+import android.widget.RadioButton
 import androidx.appcompat.app.AlertDialog
 import com.coursetable.app.MainActivity
 import com.coursetable.app.R
@@ -57,6 +58,8 @@ class WardrobeActivityTest {
         assertTrue(header.contentDescription.toString().contains("原装"))
         assertTrue(ornament.performClick())
         var dialog=ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(JilongOutfit.SWIMWEAR.title,dialog.findViewById<RadioButton>(R.id.wardrobeSwimwear)!!.text.toString())
+        assertEquals(JilongOutfit.PREPPY.title,dialog.findViewById<RadioButton>(R.id.wardrobePreppy)!!.text.toString())
         dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!.check(R.id.wardrobeGown)
         val preview=dialog.findViewById<ImageView>(R.id.wardrobePreview)!!
         assertNotNull(preview.drawable)
