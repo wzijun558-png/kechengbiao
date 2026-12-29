@@ -1,0 +1,47 @@
+name: Publish Course Table 2.0
+on:
+  push:
+    branches: ['jilong/publish-2.0']
+    paths: ['release-parts/**', '.github/workflows/publish-2.0.yml']
+permissions:
+  contents: write
+concurrency:
+  group: course-table-release-2.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify owner-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find release-parts -maxdepth 1 -type f -name 'part-*' | wc -l)" -eq 28
+          cat release-parts/part-* > course-table-2.0.apk
+          test "$(stat -c%s course-table-2.0.apk)" -eq 10865201
+          echo '90c7a09a7ec8fa77326987da3e7f9916c743a19995b4f9f3ed3eaa5979c4b331  course-table-2.0.apk' | sha256sum --check
+      - name: Publish verified APK as release v2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite it.'
+            exit 1
+          fi
+          gh release create v2.0 course-table-2.0.apk --repo "$GITHUB_REPOSITORY" --target f166c692ca2a83eb11fc8da721cdf1b8a7210f4a --title '课程表 2.0 正式版' --notes '2.0 正式版：课程导入、学期日期确认、多色主题、课程跨周调课/交换与撤销、通知自检等。44 项自动化测试通过。兼容原正式版签名；真机功能仍需实际使用验证。' --latest
+      - name: Verify published release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verified
+          gh release download v2.0 --repo "$GITHUB_REPOSITORY" --pattern course-table-2.0.apk --dir verified
+          test "$(stat -c%s verified/course-table-2.0.apk)" -eq 10865201
+          echo '90c7a09a7ec8fa77326987da3e7f9916c743a19995b4f9f3ed3eaa5979c4b331  verified/course-table-2.0.apk' | sha256sum --check
+          gh release view v2.0 --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName,assets
