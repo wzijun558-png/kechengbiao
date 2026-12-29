@@ -23,8 +23,8 @@ android {
         applicationId = "com.coursetable.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "2.1.1"
+        versionCode = 14
+        versionName = "2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -31,6 +31,15 @@
         android:layout_marginTop="12dp"
         android:text="@string/import_pick" />
 
+    <ImageView
+        android:id="@+id/importJilongLoading"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
     <ProgressBar
         android:id="@+id/progress"
         android:layout_width="wrap_content"

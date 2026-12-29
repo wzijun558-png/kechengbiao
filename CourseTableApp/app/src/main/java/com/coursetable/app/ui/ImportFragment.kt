@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ProgressBar
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
@@ -119,10 +120,15 @@ class ImportFragment : Fragment() {
         val ctx = requireContext()
         val displayName = queryName(ctx, uri) ?: "课表文件"
         val progress = v.findViewById<ProgressBar>(R.id.progress)
+        val loadingArt = v.findViewById<ImageView>(R.id.importJilongLoading)
         val status = v.findViewById<TextView>(R.id.importStatus)
         val preview = v.findViewById<TextView>(R.id.previewBox)
         val confirmRow = v.findViewById<View>(R.id.confirmRow)
         progress.visibility = View.VISIBLE
+        JilongLook.active(requireContext())?.let { look ->
+            loadingArt.setImageResource(look.chibiRes)
+            loadingArt.visibility=View.VISIBLE
+        }
         status.text = getString(R.string.import_analyzing)
         preview.visibility = View.GONE
         confirmRow.visibility = View.GONE
@@ -151,6 +157,8 @@ class ImportFragment : Fragment() {
             act.runOnUiThread {
                 if (root !== v || !isAdded) return@runOnUiThread
                 progress.visibility = View.GONE
+                loadingArt.visibility=View.GONE
+                loadingArt.setImageDrawable(null)
                 v.findViewById<View>(R.id.btnPick).isEnabled = true
                 result.onSuccess { outcome ->
                     val old = act.store.savedSchedules().firstOrNull { TermDates.termOf(it.schedule.termLabel) != null && TermDates.termOf(it.schedule.termLabel) == TermDates.termOf(outcome.schedule.termLabel) }?.schedule ?: act.currentSchedule()

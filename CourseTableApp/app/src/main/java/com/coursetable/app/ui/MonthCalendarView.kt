@@ -30,6 +30,7 @@ class MonthCalendarView @JvmOverloads constructor(
     private var selected: LocalDate? = null
     private var inTerm: ((LocalDate) -> Boolean)? = null
 
+    private val look = JilongLook.active(context)
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
 
@@ -74,7 +75,7 @@ class MonthCalendarView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (com.coursetable.app.data.Store(context).theme != com.coursetable.app.engine.ThemeChoice.JILONG)
+        if (look == null)
             canvas.drawColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface, Color.WHITE))
         val w = width.toFloat()
         val cellW = w / 7f
@@ -88,13 +89,13 @@ class MonthCalendarView @JvmOverloads constructor(
         paintText.isFakeBoldText = false
         for (i in 0 until 7) {
             val cx = i * cellW + cellW / 2f
-            val col = if (i == 5 || i == 6) ContextCompat.getColor(context, R.color.ink_3) else ContextCompat.getColor(context, R.color.ink_2)
+            val col = look?.dimmedInk() ?: if (i == 5 || i == 6) ContextCompat.getColor(context, R.color.ink_3) else ContextCompat.getColor(context, R.color.ink_2)
             paintText.color = col
             canvas.drawText(weekdayShort[i], cx, dp(22f), paintText)
         }
         // 底部线
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ContextCompat.getColor(context, R.color.line)
+            color = look?.gridLine() ?: ContextCompat.getColor(context, R.color.line)
             canvas.drawRect(0f, headH - dp(1f), w, headH, this)
         }
 
@@ -130,7 +131,7 @@ class MonthCalendarView @JvmOverloads constructor(
                 canvas.drawCircle(cx, y0 + dp(14f), dp(13f), paintTodayBg)
             }
             // 非学期内日期弱化
-            if (!isTerm) paintOut.color = ContextCompat.getColor(context, R.color.ink_3) else paintOut.color = ContextCompat.getColor(context, R.color.ink)
+            if (!isTerm) paintOut.color = look?.dimmedInk() ?: ContextCompat.getColor(context, R.color.ink_3) else paintOut.color = ContextCompat.getColor(context, R.color.ink)
 
             paintOut.textSize = dp(15f)
             paintOut.textAlign = Paint.Align.CENTER
@@ -147,7 +148,7 @@ class MonthCalendarView @JvmOverloads constructor(
                     val totalW = (n - 1) * spacing
                     var dx = cx - totalW / 2f
                     for (k in 0 until n) {
-                        paintDot.color = CourseStyle.mainOf(colorIndexMap, keys[k])
+                        paintDot.color = CourseStyle.mainOf(colorIndexMap, keys[k],look)
                         canvas.drawCircle(dx, y0 + dp(40f), dotR, paintDot)
                         dx += spacing
                     }
@@ -164,7 +165,7 @@ class MonthCalendarView @JvmOverloads constructor(
                     if (week != null) {
                         paintSub.textSize = dp(8f)
                         paintSub.textAlign = Paint.Align.RIGHT
-                        paintSub.color = ContextCompat.getColor(context, R.color.ink_3)
+                        paintSub.color = look?.dimmedInk() ?: ContextCompat.getColor(context, R.color.ink_3)
                         canvas.drawText("W$week", x0 + cellW - dp(3f), y0 + dp(9f), paintSub)
                     }
                 }

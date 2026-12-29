@@ -37,13 +37,13 @@ class OverviewFragment : Fragment() {
         val act = activity as? MainActivity
         if (act != null && JilongOutfit.canOpen(act.store.jilongUnlocked, act.store.theme)) {
             v.findViewById<ImageView>(R.id.overviewJilong).apply {
-                setImageResource(R.drawable.jilong_chibi)
+                setImageResource(JilongLook.active(act.store)!!.chibiRes)
                 visibility = View.VISIBLE
             }
         }
         val list = v.findViewById<RecyclerView>(R.id.ovList)
         list.layoutManager = LinearLayoutManager(requireContext())
-        adapter = OverviewAdapter()
+        adapter = OverviewAdapter(JilongLook.active(requireContext()))
         list.adapter = adapter
         refreshData()
         return v
@@ -84,7 +84,7 @@ class OverviewFragment : Fragment() {
     private data class GroupItem(val name: String, val key: String, val meta: String, val count: Int)
     private data class OccItem(val entry: CourseEntry)
 
-    private class OverviewAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private class OverviewAdapter(private val look: JilongLook?) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val items = ArrayList<Any>()
         private var colors: Map<String, Int> = emptyMap()
         var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
@@ -114,7 +114,7 @@ class OverviewFragment : Fragment() {
                     val h = holder as GroupHolder
                     val ctx = h.itemView.context
                     h.dot.background = null
-                    h.dot.setBackgroundColor(CourseStyle.mainOf(colors, it.key))
+                    h.dot.setBackgroundColor(CourseStyle.mainOf(colors, it.key,look))
                     h.name.text = it.name
                     h.count.text = ctx.getString(R.string.occurrences, it.count)
                     h.meta.text = it.meta
@@ -122,6 +122,15 @@ class OverviewFragment : Fragment() {
                 is OccItem -> {
                     val h = holder as OccHolder
                     val e = it.entry
+                    if(look != null) {
+                        val key=Schedule.courseKey(e.name,e.teacher)
+                        val cardColor=CourseStyle.bgOf(colors,key,look)
+                        h.itemView.background=android.graphics.drawable.GradientDrawable().apply {
+                            setColor(cardColor)
+                            cornerRadius=12f*h.itemView.resources.displayMetrics.density
+                            setStroke(1,look.gridLine())
+                        }
+                    }
                     val (label, range) = TimeText.slotLabelAndRange(e.startSlot, e.slotSpan, pairs)
                     val whenText = WEEKDAY_SHORT[e.day] + " " + label +
                         (if (range.isNotEmpty()) "  $range" else "")

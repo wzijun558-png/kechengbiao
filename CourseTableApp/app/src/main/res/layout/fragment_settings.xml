@@ -11,6 +11,29 @@
         android:orientation="vertical"
         android:padding="12dp">
 
+        <LinearLayout
+            android:id="@+id/settingsJilongPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="6dp"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/settingsJilongPortrait"
+                android:layout_width="76dp"
+                android:layout_height="94dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="霁珑肖像" />
+            <TextView
+                android:id="@+id/settingsJilongGreeting"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:textColor="?attr/colorOnPrimaryContainer"
+                android:textSize="14sp" />
+        </LinearLayout>
         <TextView
             android:id="@+id/settingsScheduleInfo"
             android:layout_width="match_parent"

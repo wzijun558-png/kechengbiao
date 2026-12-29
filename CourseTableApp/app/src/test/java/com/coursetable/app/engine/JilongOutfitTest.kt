@@ -10,8 +10,9 @@ class JilongOutfitTest {
             assertEquals(theme == ThemeChoice.JILONG, JilongOutfit.canOpen(true, theme))
         }
     }
-    @Test fun originalAndThreeWardrobeEntriesHaveStableFallback() {
-        assertEquals(4, JilongOutfit.values().size)
+    @Test fun allTwelveWardrobeEntriesHaveStableFallback() {
+        assertEquals(12, JilongOutfit.values().size)
+        for (outfit in JilongOutfit.values()) assertEquals(outfit,JilongOutfit.restore(outfit.name))
         assertEquals(JilongOutfit.SCHOLAR, JilongOutfit.restore(null))
         assertEquals(JilongOutfit.SCHOLAR, JilongOutfit.restore("unknown"))
         assertEquals(JilongOutfit.PREPPY, JilongOutfit.restore("PREPPY"))

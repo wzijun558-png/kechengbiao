@@ -75,6 +75,10 @@ class WardrobeActivityTest {
         assertEquals(JilongOutfit.GOWN,Store(RuntimeEnvironment.getApplication()).jilongOutfit)
         assertTrue(header.contentDescription.toString().contains("礼服"))
         assertNotNull(header.drawable)
-        controller.pause().stop().destroy()
+        // 换装会重建全局 Material 主题；旧实例上的图片也已立即更新。
+        val resumed=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val scene=JilongLook.of(JilongOutfit.GOWN)
+        assertEquals(scene,resumed.get().findViewById<android.view.View>(R.id.jilongSceneBorder).background.let { (it as JilongFrameDrawable).look })
+        resumed.pause().stop().destroy()
     }
 }

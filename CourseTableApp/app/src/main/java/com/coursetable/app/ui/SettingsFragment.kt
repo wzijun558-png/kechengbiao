@@ -11,6 +11,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RadioButton
+import android.widget.ImageView
+import java.time.LocalTime
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -46,6 +48,16 @@ class SettingsFragment : Fragment() {
         root = v
         val act = activity as? MainActivity ?: return v
         val store = act.store
+        JilongLook.active(store)?.let { look ->
+            v.findViewById<View>(R.id.settingsJilongPanel).visibility=View.VISIBLE
+            v.findViewById<ImageView>(R.id.settingsJilongPortrait).apply {
+                val portraitRes=if(look.outfit.name.startsWith("WEDDING_")) look.chibiRes else R.drawable.jilong_portrait
+                setImageResource(portraitRes)
+                setOnClickListener { act.showJilongArt(portraitRes,"星辰留影 · "+look.outfit.title) }
+            }
+            v.findViewById<TextView>(R.id.settingsJilongGreeting).text =
+                JilongGreeting.forHour(LocalTime.now().hour)+"，愿今日学习顺遂。\n"+look.sceneTitle
+        }
 
         val swNotify = v.findViewById<MaterialSwitch>(R.id.swNotify)
         val swWeekend = v.findViewById<MaterialSwitch>(R.id.swWeekend)
