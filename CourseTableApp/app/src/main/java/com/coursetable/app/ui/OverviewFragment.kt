@@ -43,7 +43,7 @@ class OverviewFragment : Fragment() {
         }
         val list = v.findViewById<RecyclerView>(R.id.ovList)
         list.layoutManager = LinearLayoutManager(requireContext())
-        adapter = OverviewAdapter(JilongLook.active(requireContext()))
+        adapter = OverviewAdapter(JilongLook.active(requireContext())) { entry -> (activity as? MainActivity)?.showCourseDetail(entry) }
         list.adapter = adapter
         refreshData()
         return v
@@ -84,7 +84,7 @@ class OverviewFragment : Fragment() {
     private data class GroupItem(val name: String, val key: String, val meta: String, val count: Int)
     private data class OccItem(val entry: CourseEntry)
 
-    private class OverviewAdapter(private val look: JilongLook?) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private class OverviewAdapter(private val look: JilongLook?,private val onDetail: (CourseEntry)->Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val items = ArrayList<Any>()
         private var colors: Map<String, Int> = emptyMap()
         var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
@@ -122,6 +122,7 @@ class OverviewFragment : Fragment() {
                 is OccItem -> {
                     val h = holder as OccHolder
                     val e = it.entry
+                    h.itemView.setOnClickListener { onDetail(e) }
                     if(look != null) {
                         val key=Schedule.courseKey(e.name,e.teacher)
                         val cardColor=CourseStyle.bgOf(colors,key,look)

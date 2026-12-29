@@ -41,7 +41,7 @@ class DayFragment : Fragment() {
         root = v
         val list = v.findViewById<RecyclerView>(R.id.dayList)
         list.layoutManager = LinearLayoutManager(requireContext())
-        adapter = DayAdapter(JilongLook.active(requireContext()))
+        adapter = DayAdapter(JilongLook.active(requireContext())) { entry -> (activity as? MainActivity)?.showCourseDetail(entry,date) }
         list.adapter = adapter
 
         v.findViewById<View>(R.id.btnPrevDay).setOnClickListener { moveDay(-1) }
@@ -122,7 +122,7 @@ class DayFragment : Fragment() {
         }
     }
 
-    private class DayAdapter(private val look: JilongLook?) : RecyclerView.Adapter<DayAdapter.Holder>() {
+    private class DayAdapter(private val look: JilongLook?,private val onDetail: (CourseEntry)->Unit) : RecyclerView.Adapter<DayAdapter.Holder>() {
         private val items = ArrayList<CourseEntry>()
         private var colors: Map<String, Int> = emptyMap()
         var pairs = com.coursetable.app.model.DEFAULT_TIME_PAIRS
@@ -147,6 +147,7 @@ class DayFragment : Fragment() {
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val e = items[position]
+            holder.itemView.setOnClickListener { onDetail(e) }
             val key = Schedule.courseKey(e.name, e.teacher)
             holder.strip.setBackgroundColor(CourseStyle.mainOf(colors, key,look))
             if (look != null) {

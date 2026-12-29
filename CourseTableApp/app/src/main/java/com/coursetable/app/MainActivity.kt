@@ -5,6 +5,15 @@ import android.app.Dialog
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import com.coursetable.app.engine.JilongWardrobeGroup
+import com.coursetable.app.ui.JilongZoomImageView
+import com.coursetable.app.model.CourseEntry
+import com.coursetable.app.model.courseDisplayName
+import com.coursetable.app.model.WEEKDAY_SHORT
+import com.coursetable.app.engine.TimeText
 import java.time.LocalTime
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -508,23 +517,28 @@ class MainActivity : AppCompatActivity() {
         val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
         val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
         val scroll=panel.findViewById<ScrollView>(R.id.wardrobeScroll)
-        val safeScrollDp=(resources.configuration.screenHeightDp*.35f).toInt().coerceIn(110,330)
+        val safeScrollDp=(resources.configuration.screenHeightDp*.29f).toInt().coerceIn(106,330)
+        preview.maxHeight=(resources.configuration.screenHeightDp*.19f).toInt().coerceIn(72,115).let { (it*resources.displayMetrics.density).toInt() }
         scroll.layoutParams=scroll.layoutParams.apply { height=(safeScrollDp*resources.displayMetrics.density).toInt() }
         var selected = store.jilongOutfit
         val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
         val gallery = panel.findViewById<View>(R.id.wardrobeGallery)
         val portrait = panel.findViewById<ImageView>(R.id.wardrobePortrait)
+        val scenePreview=panel.findViewById<ImageView>(R.id.wardrobeScenePreview)
         val chibi = panel.findViewById<ImageView>(R.id.wardrobeChibi)
         galleryButton.setOnClickListener {
             if (gallery.visibility == View.VISIBLE) {
                 gallery.visibility = View.GONE
                 portrait.setImageDrawable(null)
+                scenePreview.setImageDrawable(null)
                 chibi.setImageDrawable(null)
                 galleryButton.text = "展开星辰画册"
             } else if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
                 portrait.setImageResource(R.drawable.jilong_portrait)
                 val look=JilongLook.of(selected)
                 chibi.setImageResource(look.chibiRes)
+                scenePreview.setImageResource(look.sceneRes)
+                scenePreview.setOnClickListener { val chosen=JilongLook.of(selected);showJilongArt(chosen.sceneRes,chosen.sceneTitle) }
                 chibi.setOnClickListener { val chosen=JilongLook.of(selected);showJilongArt(chosen.chibiRes,"Q版霁珑 · "+chosen.outfit.title) }
                 portrait.setOnClickListener { showJilongArt(R.drawable.jilong_portrait,"星辰留影") }
                 gallery.visibility = View.VISIBLE
@@ -550,6 +564,7 @@ class MainActivity : AppCompatActivity() {
             val button=android.widget.RadioButton(this).apply {
                 id=View.generateViewId(); text=outfit.title
                 minHeight=(48f*resources.displayMetrics.density).toInt()
+                buttonTintList=ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(this@MainActivity,com.google.android.material.R.attr.colorPrimary,Color.BLACK))
             }
             radio.addView(button,RadioGroup.LayoutParams(-1,-2));options[button.id]=outfit
         }
@@ -559,12 +574,30 @@ class MainActivity : AppCompatActivity() {
             preview.setImageResource(wardrobeImage(outfit))
             preview.contentDescription = "衣橱预览 · " + outfit.title
             val look=JilongLook.of(outfit)
-            if(gallery.visibility==View.VISIBLE) chibi.setImageResource(look.chibiRes)
+            if(gallery.visibility==View.VISIBLE) {
+                chibi.setImageResource(look.chibiRes)
+                scenePreview.setImageResource(look.sceneRes)
+            }
             caption.text = outfit.description + "\n主题场景：" + look.sceneTitle
             previewFrame.background=GradientDrawable().apply {
                 setColor(look.surface)
                 setStroke((1.5f*resources.displayMetrics.density).toInt().coerceAtLeast(1),look.frame)
                 cornerRadius=8f*resources.displayMetrics.density
+            }
+        }
+        val category=panel.findViewById<Spinner>(R.id.wardrobeCategory)
+        val groups=JilongWardrobeGroup.values()
+        val labels=groups.map { group -> group.label+" · "+JilongOutfit.values().count(group::includes)+" 套" }
+        category.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,labels).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        var filter=JilongWardrobeGroup.ALL
+        category.onItemSelectedListener=object: AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?,view: View?,position:Int,id:Long) {
+                val group=groups[position]
+                if(group==filter)return
+                filter=group
+                options.forEach { (id,outfit) -> panel.findViewById<View>(id).visibility=if(group.includes(outfit)) View.VISIBLE else View.GONE }
+                scroll.post { scroll.smoothScrollTo(0,0) }
             }
         }
         radio.check(options.entries.first { it.value == selected }.key)
@@ -604,14 +637,38 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { dialog.dismiss() }
         }
         root.addView(close,LinearLayout.LayoutParams(-1,-2))
-        val full=ImageView(this).apply {
-            setImageResource(res); scaleType=ImageView.ScaleType.FIT_CENTER
+        val full=JilongZoomImageView(this).apply {
+            setImageResource(res)
             contentDescription=title
         }
         root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)
         dialog.show()
         dialog.window?.setLayout(-1,-1)
+    }
+
+    /** 日视图/总览点击课程卡，显示原排课信息；专属主题才附带当前衣装的 Q 版。 */
+    fun showCourseDetail(entry: CourseEntry,date: LocalDate? = null) {
+        val panel=layoutInflater.inflate(R.layout.dialog_course_detail,null,false)
+        val art=panel.findViewById<ImageView>(R.id.courseDetailJilong)
+        JilongLook.active(store)?.let { look ->
+            art.setImageResource(look.chibiRes)
+            art.visibility=View.VISIBLE
+            art.contentDescription="Q版霁珑 · "+look.outfit.title
+            art.setOnClickListener { showJilongArt(look.chibiRes,look.outfit.title) }
+        }
+        val (slot,range)=TimeText.slotLabelAndRange(entry.startSlot,entry.slotSpan,currentSchedule()?.timePairs ?: com.coursetable.app.model.DEFAULT_TIME_PAIRS)
+        panel.findViewById<TextView>(R.id.courseDetailInfo).text=buildString {
+            if(date!=null) append("日期：").append(date).append('\n')
+            append("星期：").append(WEEKDAY_SHORT.getOrElse(entry.day) { "" }).append('\n')
+            append("节次：").append(slot)
+            if(range.isNotEmpty()) append("  ").append(range)
+            if(entry.teacher.isNotBlank()) append("\n教师：").append(entry.teacher.trim())
+            if(entry.room.isNotBlank()) append("\n教室：").append(entry.room.trim())
+            if(entry.weeksText.isNotBlank()) append("\n周次：").append(entry.weeksText)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(courseDisplayName(entry))
+            .setView(panel).setPositiveButton("关闭",null).show()
     }
 
     override fun onResume() {

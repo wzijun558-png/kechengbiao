@@ -124,6 +124,61 @@ class JilongFrameDrawable(val look: JilongLook, private val density: Float) : Dr
                 path.quadTo(2.5f,-1.5f,2.6f,2f);path.close();canvas.drawPath(path,paint)
                 canvas.drawLine(0f,-1.3f,0f,1.4f,paint)
             }
+            JilongLook.Motif.PEARL -> {
+                for(i in -1..1) canvas.drawCircle(i*2.1f,0f,1f,paint)
+                paint.style=Paint.Style.FILL;ink(look.accent);canvas.drawCircle(0f,0f,.55f,paint)
+            }
+            JilongLook.Motif.MOON -> {
+                path.moveTo(1.5f,-2.5f);path.cubicTo(-3.5f,-2.8f,-3.5f,3f,1.5f,2.5f)
+                path.cubicTo(-.2f,1.5f,-.5f,-1f,1.5f,-2.5f);path.close();canvas.drawPath(path,paint)
+                canvas.drawCircle(2.4f,-1.5f,.5f,paint)
+            }
+            JilongLook.Motif.FLAME -> {
+                path.moveTo(-1.8f,2.2f);path.cubicTo(-3f,0f,-.8f,-.6f,0f,-2.9f)
+                path.cubicTo(1f,-1f,3f,1.5f,1.5f,2.2f);path.close();canvas.drawPath(path,paint)
+            }
+            JilongLook.Motif.JADENODE -> {
+                canvas.drawCircle(0f,0f,2.3f,paint);canvas.drawCircle(0f,0f,.95f,paint)
+                canvas.drawLine(-3f,0f,-2.3f,0f,paint);canvas.drawLine(2.3f,0f,3f,0f,paint)
+            }
+            JilongLook.Motif.TEA -> {
+                path.moveTo(-2.3f,-1f);path.lineTo(-1.7f,1.8f);path.quadTo(0f,2.6f,1.7f,1.8f);path.lineTo(2.3f,-1f);path.close()
+                canvas.drawPath(path,paint);canvas.drawArc(1.5f,-.8f,3.2f,1.2f,-90f,180f,false,paint)
+                canvas.drawLine(-.5f,-1.5f,.2f,-2.7f,paint)
+            }
+            JilongLook.Motif.RIBBON -> {
+                path.moveTo(0f,0f);path.quadTo(-3.3f,-3.2f,-2.8f,.8f);path.quadTo(-1.5f,1.3f,0f,0f)
+                path.quadTo(3.3f,-3.2f,2.8f,.8f);path.quadTo(1.5f,1.3f,0f,0f)
+                canvas.drawPath(path,paint);canvas.drawLine(0f,0f,-1.2f,2.3f,paint);canvas.drawLine(0f,0f,1.2f,2.3f,paint)
+            }
+            JilongLook.Motif.MUSIC -> {
+                canvas.drawOval(-2.5f,.4f,-.2f,2.2f,paint);canvas.drawLine(-.2f,1.1f,-.2f,-2.7f,paint)
+                canvas.drawLine(-.2f,-2.7f,2.8f,-1.5f,paint);canvas.drawLine(2.8f,-1.5f,2.8f,-.4f,paint)
+            }
+            JilongLook.Motif.CLOUD -> {
+                path.moveTo(-3f,.9f);path.cubicTo(-2.6f,-2.1f,-1.1f,-1.9f,0f,-.6f)
+                path.cubicTo(1.2f,-2.6f,3f,-1.7f,3f,.9f);path.close();canvas.drawPath(path,paint)
+            }
+            JilongLook.Motif.GEAR -> {
+                canvas.drawCircle(0f,0f,1.8f,paint);canvas.drawCircle(0f,0f,.65f,paint)
+                for(i in 0..7) { val t=i*Math.PI/4;canvas.drawLine((1.8*cos(t)).toFloat(),(1.8*sin(t)).toFloat(),(2.8*cos(t)).toFloat(),(2.8*sin(t)).toFloat(),paint) }
+            }
+            JilongLook.Motif.ORBIT -> {
+                canvas.drawCircle(0f,0f,1.3f,paint);canvas.save();canvas.rotate(-30f)
+                canvas.drawOval(-3f,-.8f,3f,.8f,paint);canvas.restore()
+            }
+            JilongLook.Motif.SNOWFLAKE -> {
+                for(i in 0..5) { canvas.save();canvas.rotate(i*60f);canvas.drawLine(0f,0f,0f,-2.9f,paint)
+                    canvas.drawLine(0f,-1.7f,-.7f,-2.3f,paint);canvas.restore() }
+            }
+            JilongLook.Motif.SHELL -> {
+                path.moveTo(0f,2.5f);path.quadTo(-3.7f,.6f,-2.6f,-1.6f);path.quadTo(0f,-3.2f,2.6f,-1.6f);path.quadTo(3.7f,.6f,0f,2.5f);path.close()
+                canvas.drawPath(path,paint);canvas.drawLine(0f,2.5f,-1.3f,-1.9f,paint);canvas.drawLine(0f,2.5f,1.3f,-1.9f,paint)
+            }
+            JilongLook.Motif.LEAF -> {
+                path.moveTo(-2.7f,2f);path.quadTo(-3f,-1.5f,2.6f,-2.4f);path.quadTo(3f,1.5f,-2.7f,2f);path.close()
+                canvas.drawPath(path,paint);canvas.drawLine(-2.5f,1.8f,1.9f,-1.9f,paint)
+            }
             JilongLook.Motif.SHIELD -> {
                 path.moveTo(-2f,-2.3f);path.lineTo(2f,-2.3f);path.lineTo(1.7f,1.1f)
                 path.lineTo(0f,2.8f);path.lineTo(-1.7f,1.1f);path.close()

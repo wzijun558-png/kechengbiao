@@ -18,7 +18,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:adjustViewBounds="true"
-                android:maxHeight="122dp"
+                android:maxHeight="115dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:scaleType="fitCenter"
@@ -33,6 +33,11 @@
             android:maxLines="3"
             android:ellipsize="end"
             android:textSize="13sp" />
+        <Spinner
+            android:id="@+id/wardrobeCategory"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:contentDescription="衣橱分类" />
         <ScrollView
             android:id="@+id/wardrobeScroll"
             android:layout_width="match_parent"
@@ -145,6 +150,21 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
+            <ImageView
+                android:id="@+id/wardrobeScenePreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:maxHeight="240dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="当前衣装主题场景原画" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="场景原画"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurface"
+                android:paddingVertical="5dp" />
             <ImageView
                 android:id="@+id/wardrobePortrait"
                 android:layout_width="match_parent"
