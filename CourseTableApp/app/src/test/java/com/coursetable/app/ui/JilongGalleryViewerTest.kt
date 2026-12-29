@@ -60,7 +60,7 @@ class JilongGalleryViewerTest {
         val jade=dialog.findViewById<View>(R.id.jilongGalleryJade)
         val full=dialog.findViewById<ImageView>(R.id.jilongFullArtImage)
         assertNotNull(jade);assertTrue(original(full))
-        capture(dialog,"view-a.png")
+        capture(dialog,"viewer-chinese-a.png")
         touch(jade,MotionEvent.ACTION_DOWN);waitMs(1800);assertTrue(original(full))
         touch(jade,MotionEvent.ACTION_UP);waitMs(2500);assertTrue(original(full))
         touch(jade,MotionEvent.ACTION_DOWN);waitMs(900)
@@ -70,7 +70,7 @@ class JilongGalleryViewerTest {
         waitMs(1);assertFalse(original(full))
         waitMs(2500);assertFalse(original(full))
         touch(jade,MotionEvent.ACTION_UP)
-        capture(dialog,"view-b.png")
+        capture(dialog,"viewer-chinese-b.png")
         touch(jade,MotionEvent.ACTION_DOWN);waitMs(2000);assertTrue(original(full))
         touch(jade,MotionEvent.ACTION_UP)
         touch(jade,MotionEvent.ACTION_DOWN);waitMs(2000);assertFalse(original(full))
@@ -99,6 +99,42 @@ class JilongGalleryViewerTest {
         act.showJilongArt(JilongLook.WEDDING_CHINESE.sceneRes,"普通场景")
         dialog=ShadowDialog.getLatestDialog()
         assertNull(dialog.findViewById<View>(R.id.jilongGalleryJade));dialog.dismiss()
+        ctrl.pause().stop().destroy()
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun allAvailableViewerAlternatesRemainScopedToTheirOwnOriginalArt() {
+        val ctx=RuntimeEnvironment.getApplication()
+        val store=Store(ctx)
+        store.unlockJilong();store.theme=ThemeChoice.JILONG
+        val looks=JilongLook.values()
+        assertEquals(32,looks.map { it.outfit.name }.distinct().size)
+        val available=looks.filter { it.galleryAlternate(ctx)!=0 }
+        assertTrue(available.containsAll(listOf(JilongLook.WEDDING_WHITE,JilongLook.WEDDING_CHINESE,JilongLook.WEDDING_STAR,JilongLook.WEDDING_BLACK)))
+        store.jilongOutfit=JilongOutfit.WEDDING_CHINESE
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val a=ctrl.get()
+        for (look in looks) {
+            store.jilongOutfit=look.outfit
+            a.showJilongArt(look.bannerRes,look.outfit.title)
+            val dialog=ShadowDialog.getLatestDialog()
+            val full=dialog.findViewById<ImageView>(R.id.jilongFullArtImage)
+            assertTrue(original(full))
+            val jade=dialog.findViewById<View>(R.id.jilongGalleryJade)
+            if(look in available) {
+                assertNotNull(jade)
+                val name=look.outfit.name.lowercase()
+                if(look.outfit.name.startsWith("WEDDING_") && look!=JilongLook.WEDDING_CHINESE)
+                    capture(dialog,"viewer-"+name+"-a.png")
+                touch(jade,MotionEvent.ACTION_DOWN);waitMs(2000);assertFalse(original(full))
+                touch(jade,MotionEvent.ACTION_UP)
+                if(look.outfit.name.startsWith("WEDDING_") && look!=JilongLook.WEDDING_CHINESE)
+                    capture(dialog,"viewer-"+name+"-b.png")
+                touch(jade,MotionEvent.ACTION_DOWN);waitMs(2000);assertTrue(original(full))
+                touch(jade,MotionEvent.ACTION_UP)
+                assertEquals(look.outfit,store.jilongOutfit)
+            } else assertNull(jade)
+            dialog.dismiss()
+        }
         ctrl.pause().stop().destroy()
     }
 }

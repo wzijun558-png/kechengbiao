@@ -653,7 +653,9 @@ class MainActivity : AppCompatActivity() {
             setImageResource(res)
             contentDescription=title
         }
-        if(JilongLook.active(store)==JilongLook.WEDDING_CHINESE && res==JilongLook.WEDDING_CHINESE.bannerRes) {
+        val activeLook=JilongLook.active(store)
+        val alternateRes=if(activeLook!=null && activeLook.bannerRes==res) activeLook.galleryAlternate(this) else 0
+        if(activeLook!=null && alternateRes!=0) {
             val jade=ImageView(this).apply {
                 id=R.id.jilongGalleryJade
                 setImageResource(R.drawable.jilong_ornament)
@@ -665,9 +667,9 @@ class MainActivity : AppCompatActivity() {
             bar.addView(jade,LinearLayout.LayoutParams(dp,dp))
             var alternate=false
             val hold=JilongGalleryHold(jade) {
-                if(dialog.isShowing && JilongLook.active(store)==JilongLook.WEDDING_CHINESE) {
+                if(dialog.isShowing && JilongLook.active(store)==activeLook) {
                     alternate=!alternate
-                    full.setImageResource(if(alternate) R.drawable.jilong_wedding_chinese_light else res)
+                    full.setImageResource(if(alternate) alternateRes else res)
                     full.resetFit()
                 }
             }

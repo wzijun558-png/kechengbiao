@@ -46,7 +46,7 @@ jobs:
           for s in suites:
               print(s.attrib.get("name"), "tests=" + s.attrib.get("tests","0"), "failures=" + s.attrib.get("failures","0"), "errors=" + s.attrib.get("errors","0"), "skipped=" + s.attrib.get("skipped","0"))
           print("TOTAL tests=%d failures=%d skipped=%d" % (tests, failures, skipped))
-          assert tests >= 60 and failures == 0 and skipped == 0
+          assert tests >= 61 and failures == 0 and skipped == 0
           PY
       - name: Validate unsigned production package
         shell: bash
