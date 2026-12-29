@@ -117,6 +117,12 @@ class JilongUnifiedArtworkTest {
         assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
         assertEquals(JilongArtSource.ALTERNATE,settings.displayedSource)
         assertSame(beforeQ,q.drawable);assertSame(beforeScene,scene.drawable)
+        assertTrue(dialog.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.performClick())
+        val full = ShadowDialog.getLatestDialog()
+        val artwork = full.findViewById<ImageView>(R.id.jilongFullArtImage)
+        assertTrue(artwork.drawable.intrinsicHeight > artwork.drawable.intrinsicWidth)
+        assertTrue(artwork.contentDescription.toString().contains("异画"))
+        full.dismiss()
         dialog.dismiss();ctrl.pause().stop().destroy()
         val next=Robolectric.buildActivity(MainActivity::class.java).setup()
         assertEquals(JilongArtSource.ALTERNATE,next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
@@ -166,6 +172,10 @@ class JilongUnifiedArtworkTest {
         manager.listView.performItemClick(manager.listView.getChildAt(0),0,0L)
         assertEquals(JilongArtSource.LOCAL,header.displayedSource)
         assertEquals(JilongArtSource.LOCAL,settings.displayedSource)
+        act.showSelectedJilongArt(JilongOutfit.SCHOLAR)
+        val viewer=ShadowDialog.getLatestDialog()
+        assertTrue(viewer.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        viewer.dismiss()
         act.showJilongWardrobe()
         val wardrobe=ShadowDialog.getLatestDialog() as AlertDialog
         assertEquals(JilongArtSource.LOCAL,wardrobe.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.displayedSource)
@@ -180,6 +190,22 @@ class JilongUnifiedArtworkTest {
         assertEquals(JilongArtSource.ALTERNATE,next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
         assertTrue(JilongAlternateFiles.hasImage(RuntimeEnvironment.getApplication(), JilongOutfit.SCHOLAR))
         next.pause().stop().destroy()
+    }
+
+    @Test fun unconfiguredDeviceCredentialCannotOpenPrivateManager() {
+        setupStore();importFixture(JilongOutfit.SCHOLAR)
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        val keyguard=act.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        assertFalse(keyguard.isDeviceSecure)
+        act.showJilongWardrobe()
+        val wardrobe=ShadowDialog.getLatestDialog() as AlertDialog
+        wardrobe.findViewById<Button>(R.id.wardrobePrivateButton)!!.performClick()
+        val blocked=ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(wardrobe,blocked)
+        assertNull(blocked.listView)
+        assertEquals(JilongArtSource.ORIGINAL,act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
+        blocked.dismiss();wardrobe.dismiss();ctrl.pause().stop().destroy()
     }
 
     @Test fun missingLocalAndRemovedLocalReturnToOriginal() {
@@ -208,6 +234,15 @@ class JilongUnifiedArtworkTest {
         val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
         val act=ctrl.get()
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        act.showJilongWardrobe()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val button = dialog.findViewById<View>(R.id.wardrobePrivateButton)!!
+        val list = dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!
+        assertTrue(button.visibility==View.VISIBLE)
+        assertEquals(31,list.childCount)
+        val scroll = dialog.findViewById<android.widget.ScrollView>(R.id.wardrobeScroll)!!
+        assertEquals(-2,scroll.layoutParams.height)
+        dialog.dismiss()
         val look=JilongLook.SCHOLAR
         for(width in listOf(480,608,1200)) {
             header.bind(look,JilongArtSource.ORIGINAL);layout(header,width); val h=header.height
@@ -218,6 +253,11 @@ class JilongUnifiedArtworkTest {
             val b=fixture(800,240)
             header.bind(look,JilongArtSource.LOCAL,b);layout(header,width)
             assertEquals(h,header.height);assertGeometry(header,true)
+            val frame=Bitmap.createBitmap(width,h,Bitmap.Config.ARGB_8888)
+            header.draw(Canvas(frame))
+            assertEquals(255,Color.alpha(frame.getPixel(width/4,h/2)))
+            assertEquals(255,Color.alpha(frame.getPixel(width*3/4,h/2)))
+            frame.recycle()
             header.bind(look,JilongArtSource.ORIGINAL);b.recycle()
         }
         ctrl.pause().stop().destroy()

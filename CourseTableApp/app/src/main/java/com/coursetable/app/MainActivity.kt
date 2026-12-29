@@ -531,7 +531,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshJilongArtwork() {
-        val look = JilongLook.active(store) ?: return
+        val look = JilongLook.active(store)
+        if (look == null) {
+            findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)?.setImageDrawable(null)
+            findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)?.setImageDrawable(null)
+            return
+        }
         findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)?.let { bindJilongArtwork(it, look) }
         findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)?.let { bindJilongArtwork(it, look) }
         wardrobeRefresh?.invoke()
@@ -675,8 +680,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun showSelectedJilongArt(outfit: JilongOutfit) {
+        if (JilongLook.active(store) == null) return
         val bitmap = localArt.takeIf { localAccess == outfit && store.jilongOutfit == outfit }
-        if (bitmap == null) { showJilongArt(wardrobeImage(outfit),outfit.title); return }
+        if (bitmap == null) {
+            showJilongArt(wardrobeImage(outfit),outfit.title, startAlternate = store.jilongAlternate(outfit))
+            return
+        }
         val dialog = Dialog(this, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL;setBackgroundColor(Color.rgb(26,22,33)) }
         val close = Button(this).apply { text = "关闭";setOnClickListener { dialog.dismiss() } }
@@ -748,8 +757,13 @@ class MainActivity : AppCompatActivity() {
         val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
         val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
         val scroll=panel.findViewById<ScrollView>(R.id.wardrobeScroll)
+        val shortWindow = resources.configuration.screenHeightDp in 1..420
         val safeScrollDp=(resources.configuration.screenHeightDp*.29f).toInt().coerceIn(106,330)
-        scroll.layoutParams=scroll.layoutParams.apply { height=(safeScrollDp*resources.displayMetrics.density).toInt() }
+        scroll.layoutParams=scroll.layoutParams.apply { height=if(shortWindow) -2 else (safeScrollDp*resources.displayMetrics.density).toInt() }
+        // On very short windows let the whole panel scroll instead of clipping the fixed controls.
+        val dialogContent = if(shortWindow) ScrollView(this).apply {
+            addView(panel,FrameLayout.LayoutParams(-1,-2))
+        } else panel
         var selected = store.jilongOutfit
         val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
         val gallery = panel.findViewById<View>(R.id.wardrobeGallery)
@@ -837,7 +851,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         radio.check(options.entries.first { it.value == selected }.key)
-        scroll.post { radio.findViewById<View>(radio.checkedRadioButtonId)?.let { scroll.smoothScrollTo(0,it.top) } }
+        if (!shortWindow) scroll.post { radio.findViewById<View>(radio.checkedRadioButtonId)?.let { scroll.smoothScrollTo(0,it.top) } }
         updatePreview(selected)
         wardrobeRefresh = { updatePreview(selected) }
         preview.setOnClickListener { showSelectedJilongArt(selected) }
@@ -849,7 +863,7 @@ class MainActivity : AppCompatActivity() {
         }
         val wardrobe = MaterialAlertDialogBuilder(this)
             .setTitle("✦ 霁珑的私人衣橱")
-            .setView(panel)
+            .setView(dialogContent)
             .setNegativeButton("取消", null)
             .setPositiveButton("确认换装") { _, _ ->
                 if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
@@ -916,20 +930,23 @@ class MainActivity : AppCompatActivity() {
             }
             val dp=(48f*resources.displayMetrics.density).toInt()
             bar.addView(jade,LinearLayout.LayoutParams(dp,dp))
-            var alternate=false
-            fun switchVariant() {
-                if (!dialog.isShowing || JilongLook.active(store)==null || !toggle.isEnabled) return
-                alternate = !alternate
+            var alternate=toggle.isEnabled && (startAlternate || store.jilongAlternate(chosenLook.outfit))
+            fun renderVariant() {
                 if (!alternate) full.setImageResource(res) else full.setImageResource(alternateRes)
                 full.contentDescription = title + if (alternate) " · 异画" else " · 原画"
                 toggle.text = if (alternate) "原画" else "异画"
                 full.resetFit()
+            }
+            renderVariant()
+            fun switchVariant() {
+                if (!dialog.isShowing || JilongLook.active(store)==null || !toggle.isEnabled) return
+                alternate = !alternate
+                renderVariant()
                 choosePublicArt(chosenLook.outfit,alternate)
             }
             toggle.setOnClickListener { switchVariant() }
             val hold=JilongGalleryHold(jade) { switchVariant() }
             dialog.setOnDismissListener { hold.cancel() }
-            dialog.setOnShowListener { if ((startAlternate || store.jilongAlternate(chosenLook.outfit)) && toggle.isEnabled) switchVariant() }
         }
         root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)

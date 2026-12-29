@@ -36,6 +36,9 @@
             android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/wardrobeOriginalButton"
+                android:minWidth="0dp"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -43,6 +46,9 @@
                 android:text="原画" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/wardrobeLightButton"
+                android:minWidth="0dp"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -50,6 +56,9 @@
                 android:text="异画" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/wardrobePrivateButton"
+                android:minWidth="0dp"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
