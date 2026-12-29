@@ -124,8 +124,9 @@ class OverviewFragment : Fragment() {
                     val e = it.entry
                     if(look != null) {
                         val key=Schedule.courseKey(e.name,e.teacher)
+                        val cardColor=CourseStyle.bgOf(colors,key,look)
                         h.itemView.background=android.graphics.drawable.GradientDrawable().apply {
-                            setColor(CourseStyle.bgOf(colors,key,look))
+                            setColor(cardColor)
                             cornerRadius=12f*h.itemView.resources.displayMetrics.density
                             setStroke(1,look.gridLine())
                         }
