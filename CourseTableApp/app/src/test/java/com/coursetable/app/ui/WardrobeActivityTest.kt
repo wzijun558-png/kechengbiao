@@ -1,6 +1,8 @@
 package com.coursetable.app.ui
 
 import android.content.DialogInterface
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import android.widget.ImageView
 import android.widget.RadioGroup
 import androidx.appcompat.app.AlertDialog
@@ -60,11 +62,13 @@ class WardrobeActivityTest {
         assertNotNull(preview.drawable)
         assertTrue(preview.contentDescription.toString().contains("礼服"))
         dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(JilongOutfit.SCHOLAR,store.jilongOutfit)
         assertTrue(ornament.performClick())
         dialog=ShadowDialog.getLatestDialog() as AlertDialog
         dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!.check(R.id.wardrobeGown)
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(JilongOutfit.GOWN,Store(RuntimeEnvironment.getApplication()).jilongOutfit)
         assertTrue(header.contentDescription.toString().contains("礼服"))
         assertNotNull(header.drawable)
