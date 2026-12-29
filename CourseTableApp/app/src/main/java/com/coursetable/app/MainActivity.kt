@@ -1,11 +1,17 @@
 package com.coursetable.app
 
 import android.Manifest
+import android.app.Dialog
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import java.time.LocalTime
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
+import com.coursetable.app.ui.JilongGreeting
 import com.coursetable.app.ui.JilongLook
 import com.coursetable.app.ui.JilongFrameDrawable
 import android.content.pm.PackageManager
@@ -469,7 +475,7 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "霁珑 · " + outfit.title
         }
         findViewById<TextView>(R.id.jilongBannerTitle).text = "✦ 霁珑 · " + look.sceneTitle
-        findViewById<TextView>(R.id.jilongOutfitCaption).text = "白龙贤者 · " + outfit.subtitle
+        findViewById<TextView>(R.id.jilongOutfitCaption).text = JilongGreeting.forHour(LocalTime.now().hour) + " · " + outfit.subtitle
         findViewById<ImageView>(R.id.jilongScene).setImageResource(look.sceneRes)
         findViewById<View>(R.id.contentShell).setBackgroundColor(look.surface)
         findViewById<View>(R.id.jilongSceneScrim).background = GradientDrawable(
@@ -500,6 +506,9 @@ class MainActivity : AppCompatActivity() {
         val preview = panel.findViewById<ImageView>(R.id.wardrobePreview)
         val caption = panel.findViewById<TextView>(R.id.wardrobeCaption)
         val radio = panel.findViewById<RadioGroup>(R.id.wardrobeOptions)
+        val scroll=panel.findViewById<ScrollView>(R.id.wardrobeScroll)
+        val safeScrollDp=(resources.configuration.screenHeightDp*.35f).toInt().coerceIn(110,330)
+        scroll.layoutParams=scroll.layoutParams.apply { height=(safeScrollDp*resources.displayMetrics.density).toInt() }
         val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
         val gallery = panel.findViewById<View>(R.id.wardrobeGallery)
         val portrait = panel.findViewById<ImageView>(R.id.wardrobePortrait)
@@ -512,7 +521,10 @@ class MainActivity : AppCompatActivity() {
                 galleryButton.text = "展开星辰画册"
             } else if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
                 portrait.setImageResource(R.drawable.jilong_portrait)
-                chibi.setImageResource(R.drawable.jilong_chibi)
+                val look=JilongLook.active(store) ?: return@setOnClickListener
+                chibi.setImageResource(look.chibiRes)
+                chibi.setOnClickListener { showJilongArt(look.chibiRes,"Q版霁珑 · "+look.outfit.title) }
+                portrait.setOnClickListener { showJilongArt(R.drawable.jilong_portrait,"星辰留影") }
                 gallery.visibility = View.VISIBLE
                 galleryButton.text = "收起星辰画册"
             }
@@ -525,7 +537,11 @@ class MainActivity : AppCompatActivity() {
             R.id.wardrobeMaid to JilongOutfit.MAID,
             R.id.wardrobeQipao to JilongOutfit.QIPAO,
             R.id.wardrobeKimono to JilongOutfit.KIMONO,
-            R.id.wardrobeKnight to JilongOutfit.KNIGHT
+            R.id.wardrobeKnight to JilongOutfit.KNIGHT,
+            R.id.wardrobeWeddingWhite to JilongOutfit.WEDDING_WHITE,
+            R.id.wardrobeWeddingChinese to JilongOutfit.WEDDING_CHINESE,
+            R.id.wardrobeWeddingStar to JilongOutfit.WEDDING_STAR,
+            R.id.wardrobeWeddingBlack to JilongOutfit.WEDDING_BLACK
         )
         options.forEach { (id,outfit) -> panel.findViewById<TextView>(id).text = outfit.title }
         val previewFrame=panel.findViewById<View>(R.id.wardrobePreviewFrame)
@@ -543,6 +559,7 @@ class MainActivity : AppCompatActivity() {
         }
         radio.check(options.entries.first { it.value == selected }.key)
         updatePreview(selected)
+        preview.setOnClickListener { showJilongArt(wardrobeImage(selected),selected.title) }
         radio.setOnCheckedChangeListener { _, id ->
             options[id]?.let { selected = it; updatePreview(it) }
         }
@@ -560,6 +577,38 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }.show()
+    }
+
+    /** 仅已解锁的专属主题可打开原尺寸画作查看器，不生成额外图片或联网。 */
+    fun showJilongArt(res: Int,title: String) {
+        if (JilongLook.active(store)==null) return
+        val dialog=Dialog(this,android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        val root=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL;setBackgroundColor(Color.rgb(26,22,33))
+        }
+        val close=Button(this).apply {
+            text="关闭 · "+title
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(72,59,85))
+            setOnClickListener { dialog.dismiss() }
+        }
+        root.addView(close,LinearLayout.LayoutParams(-1,-2))
+        val full=ImageView(this).apply {
+            setImageResource(res); scaleType=ImageView.ScaleType.FIT_CENTER
+            contentDescription=title
+        }
+        root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
+        dialog.setContentView(root)
+        dialog.show()
+        dialog.window?.setLayout(-1,-1)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if(::store.isInitialized && JilongLook.active(store)!=null) {
+            findViewById<TextView>(R.id.jilongOutfitCaption)?.text =
+                JilongGreeting.forHour(LocalTime.now().hour)+" · "+store.jilongOutfit.subtitle
+        }
     }
 
     // ---------- menu ----------

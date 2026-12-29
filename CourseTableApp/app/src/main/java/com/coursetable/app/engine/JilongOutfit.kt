@@ -9,7 +9,11 @@ enum class JilongOutfit(val title: String, val subtitle: String, val description
     MAID("午后·甜点女仆", "午后·甜点", "黑白蕾丝女仆长裙、围裙与法式甜点茶室。"),
     QIPAO("玉庭·旗袍", "玉庭·雅韵", "翡翠白金旗袍与清幽中式庭院。"),
     KIMONO("鹤灯·和服", "鹤灯·花宵", "蓝粉鹤纹和服，灯笼与花园相映。"),
-    KNIGHT("银誓·骑士", "银誓·守护", "银蓝幻想骑士铠甲，守护星辰与城堡。");
+    KNIGHT("银誓·骑士", "银誓·守护", "银蓝幻想骑士铠甲，守护星辰与城堡。"),
+    WEDDING_WHITE("白玫·纯白婚纱", "白玫·誓约", "珍珠白纱与金色百合，温柔明亮的仪式花庭。"),
+    WEDDING_CHINESE("凤栖·中式嫁衣", "凤栖·红妆", "红金织锦嫁衣、凤纹与喜庆庭院。"),
+    WEDDING_STAR("星河·幻想婚纱", "星河·誓言", "星辉薄纱、银紫珠饰与夜幕星庭。"),
+    WEDDING_BLACK("墨夜·黑色婚纱", "墨夜·玫誓", "黑色蕾丝礼纱、玫瑰与华丽的哥特花庭。");
 
     companion object {
         fun restore(saved: String?): JilongOutfit = values().firstOrNull { it.name == saved } ?: SCHOLAR

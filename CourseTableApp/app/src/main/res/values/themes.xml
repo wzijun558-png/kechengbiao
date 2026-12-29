@@ -160,6 +160,58 @@
         <item name="android:statusBarColor">#29435D</item>
     </style>
 
+    <style name="Theme.CourseTable.JilongWeddingWhite" parent="Theme.CourseTable.Jilong">
+        <item name="colorPrimary">#64566E</item>
+        <item name="colorOnPrimary">#FFFDF5</item>
+        <item name="colorPrimaryContainer">#F2E8D7</item>
+        <item name="colorOnPrimaryContainer">#50445C</item>
+        <item name="colorSecondary">#9B8354</item>
+        <item name="colorSecondaryContainer">#F5EADB</item>
+        <item name="colorSurface">#FBF9F3</item>
+        <item name="colorSurfaceVariant">#F0EBE2</item>
+        <item name="android:windowBackground">#FBF9F3</item>
+        <item name="android:statusBarColor">#55485F</item>
+    </style>
+
+    <style name="Theme.CourseTable.JilongWeddingChinese" parent="Theme.CourseTable.Jilong">
+        <item name="colorPrimary">#7B2929</item>
+        <item name="colorOnPrimary">#FFF6DA</item>
+        <item name="colorPrimaryContainer">#F8E3D5</item>
+        <item name="colorOnPrimaryContainer">#6A2C27</item>
+        <item name="colorSecondary">#9A6631</item>
+        <item name="colorSecondaryContainer">#F5E2CC</item>
+        <item name="colorSurface">#FFF6EB</item>
+        <item name="colorSurfaceVariant">#F5E5D6</item>
+        <item name="android:windowBackground">#FFF6EB</item>
+        <item name="android:statusBarColor">#652120</item>
+    </style>
+
+    <style name="Theme.CourseTable.JilongWeddingStar" parent="Theme.CourseTable.Jilong">
+        <item name="colorPrimary">#44426D</item>
+        <item name="colorOnPrimary">#FFF8FF</item>
+        <item name="colorPrimaryContainer">#EDE5FA</item>
+        <item name="colorOnPrimaryContainer">#4D3E69</item>
+        <item name="colorSecondary">#896FA4</item>
+        <item name="colorSecondaryContainer">#F0E8FA</item>
+        <item name="colorSurface">#F8F5FD</item>
+        <item name="colorSurfaceVariant">#ECE6F6</item>
+        <item name="android:windowBackground">#F8F5FD</item>
+        <item name="android:statusBarColor">#39365E</item>
+    </style>
+
+    <style name="Theme.CourseTable.JilongWeddingBlack" parent="Theme.CourseTable.Jilong">
+        <item name="colorPrimary">#382E45</item>
+        <item name="colorOnPrimary">#FBF2F0</item>
+        <item name="colorPrimaryContainer">#E9DEE8</item>
+        <item name="colorOnPrimaryContainer">#4C344B</item>
+        <item name="colorSecondary">#8C556B</item>
+        <item name="colorSecondaryContainer">#F2E3ED</item>
+        <item name="colorSurface">#FAF3F7</item>
+        <item name="colorSurfaceVariant">#ECE0EA</item>
+        <item name="android:windowBackground">#FAF3F7</item>
+        <item name="android:statusBarColor">#30253A</item>
+    </style>
+
     <style name="CourseCard" parent="Widget.Material3.CardView.Elevated">
         <item name="cardCornerRadius">10dp</item>
         <item name="cardElevation">1dp</item>

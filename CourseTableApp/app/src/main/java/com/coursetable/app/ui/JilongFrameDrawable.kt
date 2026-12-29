@@ -105,6 +105,25 @@ class JilongFrameDrawable(val look: JilongLook, private val density: Float) : Dr
                 path.lineTo(0f,.1f);path.lineTo(-.7f,2f);path.close()
                 canvas.drawPath(path,paint)
             }
+            JilongLook.Motif.LILY -> {
+                path.moveTo(0f,2.5f);path.quadTo(-4f,-.8f,-.5f,-2.7f)
+                path.quadTo(0f,-1.5f,.5f,-2.7f);path.quadTo(4f,-.8f,0f,2.5f);path.close()
+                canvas.drawPath(path,paint);canvas.drawLine(0f,-.6f,0f,2f,paint)
+            }
+            JilongLook.Motif.KNOT -> {
+                path.moveTo(-2.6f,0f);path.lineTo(0f,-2.6f);path.lineTo(2.6f,0f);path.lineTo(0f,2.6f);path.close()
+                canvas.drawPath(path,paint);canvas.drawLine(-1.1f,-1.1f,1.1f,1.1f,paint)
+                canvas.drawLine(-1.1f,1.1f,1.1f,-1.1f,paint)
+            }
+            JilongLook.Motif.COMET -> {
+                canvas.drawCircle(1.4f,-.5f,1.35f,paint)
+                canvas.drawLine(-3f,1.3f,.15f,.2f,paint);canvas.drawLine(-2.6f,-.9f,-.1f,-.6f,paint)
+            }
+            JilongLook.Motif.GOTHIC -> {
+                path.moveTo(-2.6f,2f);path.quadTo(-2.5f,-1.5f,0f,-2.8f)
+                path.quadTo(2.5f,-1.5f,2.6f,2f);path.close();canvas.drawPath(path,paint)
+                canvas.drawLine(0f,-1.3f,0f,1.4f,paint)
+            }
             JilongLook.Motif.SHIELD -> {
                 path.moveTo(-2f,-2.3f);path.lineTo(2f,-2.3f);path.lineTo(1.7f,1.1f)
                 path.lineTo(0f,2.8f);path.lineTo(-1.7f,1.1f);path.close()

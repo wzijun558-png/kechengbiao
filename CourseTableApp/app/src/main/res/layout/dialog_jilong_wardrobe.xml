@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/wardrobeScroll"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:fillViewport="true"
-    android:overScrollMode="never">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+    android:paddingHorizontal="16dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
         <FrameLayout
             android:id="@+id/wardrobePreviewFrame"
             android:layout_width="match_parent"
@@ -23,7 +18,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:adjustViewBounds="true"
-                android:maxHeight="165dp"
+                android:maxHeight="122dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:scaleType="fitCenter"
                 android:contentDescription="霁珑衣橱预览" />
         </FrameLayout>
@@ -32,8 +29,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurface"
-            android:paddingVertical="10dp"
+            android:paddingVertical="5dp"
+            android:maxLines="3"
+            android:ellipsize="end"
             android:textSize="13sp" />
+        <ScrollView
+            android:id="@+id/wardrobeScroll"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:fillViewport="false"
+            android:overScrollMode="ifContentScrolls">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
         <RadioGroup
             android:id="@+id/wardrobeOptions"
             android:layout_width="match_parent"
@@ -95,6 +104,34 @@
                 android:minHeight="48dp"
                 android:text="银誓·骑士"
                 android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeWeddingWhite"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="白玫·纯白婚纱"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeWeddingChinese"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="凤栖·中式嫁衣"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeWeddingStar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="星河·幻想婚纱"
+                android:buttonTint="?attr/colorPrimary" />
+            <RadioButton
+                android:id="@+id/wardrobeWeddingBlack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="墨夜·黑色婚纱"
+                android:buttonTint="?attr/colorPrimary" />
         </RadioGroup>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/wardrobeGalleryButton"
@@ -138,5 +175,6 @@
             android:text="衣橱仅改变专属外观，不修改课表、提醒或日历。"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
-    </LinearLayout>
-</ScrollView>
+            </LinearLayout>
+        </ScrollView>
+</LinearLayout>
