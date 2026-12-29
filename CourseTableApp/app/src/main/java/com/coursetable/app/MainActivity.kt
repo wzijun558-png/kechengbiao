@@ -11,6 +11,8 @@ import android.widget.ArrayAdapter
 import com.coursetable.app.engine.JilongWardrobeGroup
 import com.coursetable.app.ui.JilongZoomImageView
 import com.coursetable.app.ui.JilongGalleryHold
+import com.coursetable.app.ui.JilongAlternateFiles
+import androidx.activity.result.contract.ActivityResultContracts
 import com.coursetable.app.model.CourseEntry
 import com.coursetable.app.model.courseDisplayName
 import com.coursetable.app.model.WEEKDAY_SHORT
@@ -70,7 +72,22 @@ class MainActivity : AppCompatActivity() {
     private var initNavFlag = false
     private var activeSubTag: String? = null
 
+    private var pendingAlternate: JilongOutfit? = null
+    private val alternatePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val outfit = pendingAlternate
+        pendingAlternate = null
+        if (outfit != null && JilongLook.active(store) != null) {
+            val imported = uri != null && JilongAlternateFiles.importImage(this, outfit, uri)
+            if (uri != null) {
+                Toast.makeText(this, if (imported) "图片已导入" else "导入失败，旧图片已保留", Toast.LENGTH_SHORT).show()
+            }
+            showJilongArt(JilongLook.of(outfit).bannerRes, outfit.title, startAlternate = imported)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pendingAlternate = savedInstanceState?.getString("pendingAlternate")?.let { JilongOutfit.restore(it) }
+
         store = Store(this)
         setTheme(when (store.theme) {
             com.coursetable.app.engine.ThemeChoice.LILAC -> R.style.Theme_CourseTable_Lilac
@@ -197,6 +214,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingAlternate", pendingAlternate?.name)
         outState.putString("tag", currentTag)
         outState.putString("subTag",activeSubTag)
         super.onSaveInstanceState(outState)
@@ -492,6 +510,11 @@ class MainActivity : AppCompatActivity() {
             setImageResource(look.bannerRes)
             contentDescription = "霁珑 · " + outfit.title
         }
+        findViewById<ImageView>(R.id.jilongHeaderChibi).apply {
+            setImageResource(look.chibiRes)
+            contentDescription = "Q版霁珑 · " + outfit.title
+            setOnClickListener { showJilongArt(look.chibiRes, "Q版霁珑 · " + outfit.title) }
+        }
         findViewById<TextView>(R.id.jilongBannerTitle).text = "✦ 霁珑 · " + look.sceneTitle
         findViewById<TextView>(R.id.jilongOutfitCaption).text = JilongGreeting.forHour(LocalTime.now().hour) + " · " + outfit.subtitle
         findViewById<ImageView>(R.id.jilongScene).setImageResource(look.sceneRes)
@@ -519,7 +542,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 私人入口只挂在已解锁且正在使用专属主题时可见的翡翠星坠。 */
-    private fun showJilongWardrobe() {
+    fun showJilongWardrobe() {
         if (!JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) return
         val panel = layoutInflater.inflate(R.layout.dialog_jilong_wardrobe, null, false)
         val preview = panel.findViewById<ImageView>(R.id.wardrobePreview)
@@ -569,7 +592,7 @@ class MainActivity : AppCompatActivity() {
             R.id.wardrobeWeddingBlack to JilongOutfit.WEDDING_BLACK
         )
         // 后续扩展衣装只需增加枚举及对应资源，列表会自动包含新选项。
-        JilongOutfit.values().filterNot { it in options.values }.forEach { outfit ->
+        JilongOutfit.selectable().filterNot { it in options.values }.forEach { outfit ->
             val button=android.widget.RadioButton(this).apply {
                 id=View.generateViewId(); text=outfit.title
                 minHeight=(48f*resources.displayMetrics.density).toInt()
@@ -596,7 +619,7 @@ class MainActivity : AppCompatActivity() {
         }
         val category=panel.findViewById<Spinner>(R.id.wardrobeCategory)
         val groups=JilongWardrobeGroup.values()
-        val labels=groups.map { group -> group.label+" · "+JilongOutfit.values().count(group::includes)+" 套" }
+        val labels=groups.map { group -> group.label+" · "+JilongOutfit.selectable().count(group::includes)+" 套" }
         category.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_item,labels).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         var filter=JilongWardrobeGroup.ALL
         category.onItemSelectedListener=object: AdapterView.OnItemSelectedListener {
@@ -613,6 +636,9 @@ class MainActivity : AppCompatActivity() {
         scroll.post { radio.findViewById<View>(radio.checkedRadioButtonId)?.let { scroll.smoothScrollTo(0,it.top) } }
         updatePreview(selected)
         preview.setOnClickListener { showJilongArt(wardrobeImage(selected),selected.title) }
+        panel.findViewById<View>(R.id.wardrobeLightButton).setOnClickListener {
+            showJilongArt(wardrobeImage(selected), selected.title, startAlternate = true)
+        }
         radio.setOnCheckedChangeListener { _, id ->
             options[id]?.let { selected = it; updatePreview(it) }
         }
@@ -633,14 +659,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 仅已解锁的专属主题可打开原尺寸画作查看器，不生成额外图片或联网。 */
-    fun showJilongArt(res: Int,title: String) {
+    fun showJilongArt(res: Int,title: String, startAlternate: Boolean = false) {
         if (JilongLook.active(store)==null) return
         val dialog=Dialog(this,android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
         val root=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;setBackgroundColor(Color.rgb(26,22,33))
         }
         val close=Button(this).apply {
-            text="关闭 · "+title
+            text="关闭"
+            contentDescription="关闭 · "+title
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(72,59,85))
             setOnClickListener { dialog.dismiss() }
@@ -653,9 +680,27 @@ class MainActivity : AppCompatActivity() {
             setImageResource(res)
             contentDescription=title
         }
-        val activeLook=JilongLook.active(store)
-        val alternateRes=if(activeLook!=null && activeLook.bannerRes==res) activeLook.galleryAlternate(this) else 0
-        if(activeLook!=null && alternateRes!=0) {
+        val chosenLook = JilongLook.values().firstOrNull { it.bannerRes == res && it.outfit in JilongOutfit.selectable() }
+        if(chosenLook != null) {
+            val alternateRes = chosenLook.galleryAlternate(this)
+            val imported = JilongAlternateFiles.read(this, chosenLook.outfit)
+            val toggle = Button(this).apply {
+                id = R.id.jilongArtVariant
+                text = "轻装"
+                isEnabled = imported != null || alternateRes != 0
+            }
+            val importButton = Button(this).apply {
+                text = "导入"
+                contentDescription = "导入当前衣装的轻装图片"
+                setOnClickListener {
+                    pendingAlternate = chosenLook.outfit
+                    dialog.dismiss()
+                    alternatePicker.launch("image/*")
+                }
+            }
+            bar.addView(toggle, LinearLayout.LayoutParams(-2,-2))
+            bar.addView(importButton, LinearLayout.LayoutParams(-2,-2))
+
             val jade=ImageView(this).apply {
                 id=R.id.jilongGalleryJade
                 setImageResource(R.drawable.jilong_ornament)
@@ -666,14 +711,20 @@ class MainActivity : AppCompatActivity() {
             val dp=(48f*resources.displayMetrics.density).toInt()
             bar.addView(jade,LinearLayout.LayoutParams(dp,dp))
             var alternate=false
-            val hold=JilongGalleryHold(jade) {
-                if(dialog.isShowing && JilongLook.active(store)==activeLook) {
-                    alternate=!alternate
-                    full.setImageResource(if(alternate) alternateRes else res)
-                    full.resetFit()
-                }
+            fun switchVariant() {
+                if (!dialog.isShowing || JilongLook.active(store)==null || !toggle.isEnabled) return
+                alternate = !alternate
+                if (!alternate) full.setImageResource(res)
+                else if (imported != null) full.setImageBitmap(imported)
+                else full.setImageResource(alternateRes)
+                full.contentDescription = title + if (alternate) " · 轻装" else " · 原装"
+                toggle.text = if (alternate) "原装" else "轻装"
+                full.resetFit()
             }
+            toggle.setOnClickListener { switchVariant() }
+            val hold=JilongGalleryHold(jade) { switchVariant() }
             dialog.setOnDismissListener { hold.cancel() }
+            dialog.setOnShowListener { if (startAlternate && toggle.isEnabled) switchVariant() }
         }
         root.addView(full,LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)
@@ -772,3 +823,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+

@@ -51,10 +51,12 @@ class SettingsFragment : Fragment() {
         JilongLook.active(store)?.let { look ->
             v.findViewById<View>(R.id.settingsJilongPanel).visibility=View.VISIBLE
             v.findViewById<ImageView>(R.id.settingsJilongPortrait).apply {
-                val portraitRes=if(look.chibiRes!=R.drawable.jilong_chibi) look.chibiRes else R.drawable.jilong_portrait
+                val portraitRes=look.chibiRes
                 setImageResource(portraitRes)
-                setOnClickListener { act.showJilongArt(portraitRes,"星辰留影 · "+look.outfit.title) }
+                contentDescription="Q版霁珑 · "+look.outfit.title
+                setOnClickListener { act.showJilongArt(portraitRes,"Q版霁珑 · "+look.outfit.title) }
             }
+            v.findViewById<View>(R.id.settingsJilongWardrobe).setOnClickListener { act.showJilongWardrobe() }
             v.findViewById<TextView>(R.id.settingsJilongGreeting).text =
                 JilongGreeting.forHour(LocalTime.now().hour)+"，愿今日学习顺遂。\n"+look.sceneTitle
         }
@@ -541,3 +543,4 @@ class SettingsFragment : Fragment() {
         return name
     }
 }
+

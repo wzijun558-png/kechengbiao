@@ -35,8 +35,8 @@
         </LinearLayout>
         <ImageView
             android:id="@+id/overviewJilong"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
             android:layout_marginStart="8dp"
             android:scaleType="fitCenter"
             android:importantForAccessibility="no"
@@ -51,3 +51,4 @@
         android:clipToPadding="false"
         android:paddingBottom="16dp" />
 </LinearLayout>
+

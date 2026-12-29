@@ -60,6 +60,9 @@ class JilongGalleryViewerTest {
         val jade=dialog.findViewById<View>(R.id.jilongGalleryJade)
         val full=dialog.findViewById<ImageView>(R.id.jilongFullArtImage)
         assertNotNull(jade);assertTrue(original(full))
+        val toggle=dialog.findViewById<View>(R.id.jilongArtVariant)
+        assertTrue(toggle.performClick());assertFalse(original(full))
+        assertTrue(toggle.performClick());assertTrue(original(full))
         capture(dialog,"viewer-chinese-a.png")
         touch(jade,MotionEvent.ACTION_DOWN);waitMs(1800);assertTrue(original(full))
         touch(jade,MotionEvent.ACTION_UP);waitMs(2500);assertTrue(original(full))
@@ -84,7 +87,7 @@ class JilongGalleryViewerTest {
         ctrl.pause().stop().destroy()
     }
 
-    @Test fun otherLooksAndOtherImagesDoNotExposeViewerControl() {
+    @Test fun previewedOutfitCanSwitchButSceneArtHasNoVariantControl() {
         val store=Store(RuntimeEnvironment.getApplication())
         val ordinary=Robolectric.buildActivity(MainActivity::class.java).setup()
         assertFalse(ordinary.get().findViewById<View>(R.id.jilongOrnament).isClickable)
@@ -94,7 +97,7 @@ class JilongGalleryViewerTest {
         val act=ctrl.get()
         act.showJilongArt(JilongLook.WEDDING_CHINESE.bannerRes,"普通预览")
         var dialog=ShadowDialog.getLatestDialog()
-        assertNull(dialog.findViewById<View>(R.id.jilongGalleryJade));dialog.dismiss()
+        assertNotNull(dialog.findViewById<View>(R.id.jilongArtVariant));dialog.dismiss()
         store.jilongOutfit=JilongOutfit.WEDDING_CHINESE
         act.showJilongArt(JilongLook.WEDDING_CHINESE.sceneRes,"普通场景")
         dialog=ShadowDialog.getLatestDialog()
@@ -114,7 +117,7 @@ class JilongGalleryViewerTest {
         store.jilongOutfit=JilongOutfit.WEDDING_CHINESE
         val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
         val a=ctrl.get()
-        for (look in looks) {
+        for (look in looks.filter { it.outfit in JilongOutfit.selectable() }) {
             store.jilongOutfit=look.outfit
             a.showJilongArt(look.bannerRes,look.outfit.title)
             val dialog=ShadowDialog.getLatestDialog()
@@ -138,3 +141,4 @@ class JilongGalleryViewerTest {
         ctrl.pause().stop().destroy()
     }
 }
+

@@ -35,8 +35,13 @@ enum class JilongOutfit(val title: String, val subtitle: String, val description
     GARDEN("午后甜心 · 碎花裙", "午后甜心", "碎花吊带裙、宽檐帽与明媚茶园。"),
     SCHOLAR_NEW("白金贤者 · 新学者袍", "白金贤者", "修身白金学者袍、金色纹饰与星辰图书馆。");
 
+    /** TIDE 保留旧版偏好键和资源，但不再作为重复款陈列。 */
     companion object {
+        fun selectable(): List<JilongOutfit> = values().filter { it != TIDE }
+        fun current(outfit: JilongOutfit): JilongOutfit = if (outfit == TIDE) SWIMWEAR else outfit
+
         fun restore(saved: String?): JilongOutfit = values().firstOrNull { it.name == saved } ?: SCHOLAR
         fun canOpen(unlocked: Boolean, theme: ThemeChoice): Boolean = unlocked && theme == ThemeChoice.JILONG
     }
 }
+

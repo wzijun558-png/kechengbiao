@@ -4,7 +4,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingVertical="8dp">
         <ImageView android:id="@+id/courseDetailJilong"
-            android:layout_width="104dp" android:layout_height="104dp"
+            android:layout_width="156dp" android:layout_height="156dp"
             android:layout_gravity="center_horizontal" android:scaleType="fitCenter"
             android:visibility="gone" />
         <TextView android:id="@+id/courseDetailInfo"
@@ -14,3 +14,4 @@
             android:textIsSelectable="true" />
     </LinearLayout>
 </ScrollView>
+

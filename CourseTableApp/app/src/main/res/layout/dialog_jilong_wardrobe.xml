@@ -33,6 +33,12 @@
             android:maxLines="3"
             android:ellipsize="end"
             android:textSize="13sp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wardrobeLightButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="轻装栏位 · 查看或导入" />
         <Spinner
             android:id="@+id/wardrobeCategory"
             android:layout_width="match_parent"
@@ -182,8 +188,8 @@
                 android:paddingVertical="5dp" />
             <ImageView
                 android:id="@+id/wardrobeChibi"
-                android:layout_width="128dp"
-                android:layout_height="128dp"
+                android:layout_width="184dp"
+                android:layout_height="184dp"
                 android:layout_gravity="center_horizontal"
                 android:scaleType="fitCenter"
                 android:contentDescription="Q版霁珑" />
@@ -198,3 +204,4 @@
             </LinearLayout>
         </ScrollView>
 </LinearLayout>
+

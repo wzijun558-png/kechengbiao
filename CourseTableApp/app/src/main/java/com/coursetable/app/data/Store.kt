@@ -110,11 +110,11 @@ class Store(context: Context) {
 
     /** 切换普通主题不会清除衣橱偏好，但只能在专属主题开启时更改。 */
     var jilongOutfit: com.coursetable.app.engine.JilongOutfit
-        get() = if (jilongUnlocked) com.coursetable.app.engine.JilongOutfit.restore(sp.getString(KEY_JILONG_OUTFIT, null))
+        get() = if (jilongUnlocked) com.coursetable.app.engine.JilongOutfit.current(com.coursetable.app.engine.JilongOutfit.restore(sp.getString(KEY_JILONG_OUTFIT, null)))
             else com.coursetable.app.engine.JilongOutfit.SCHOLAR
         set(value) {
             if (com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme))
-                sp.edit().putString(KEY_JILONG_OUTFIT, value.name).apply()
+                sp.edit().putString(KEY_JILONG_OUTFIT, com.coursetable.app.engine.JilongOutfit.current(value).name).apply()
         }
 
     fun sourceName(): String? = sp.getString(KEY_SOURCE, null)
@@ -192,3 +192,4 @@ class Store(context: Context) {
         get() = sp.getBoolean(KEY_GUIDE, false)
         set(v) = sp.edit().putBoolean(KEY_GUIDE, v).apply()
 }
+

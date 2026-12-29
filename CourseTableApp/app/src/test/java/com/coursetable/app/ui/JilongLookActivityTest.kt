@@ -44,6 +44,7 @@ class JilongLookActivityTest {
         assertEquals(32,looks.map { it.sceneRes }.distinct().size)
         assertEquals(32,looks.map { Triple(it.frame,it.accent,it.motif) }.distinct().size)
         assertEquals(20,looks.drop(12).map { it.chibiRes }.distinct().size)
+        assertEquals(31,looks.filter { it.outfit in JilongOutfit.selectable() }.map { it.chibiRes }.distinct().size)
         assertEquals(32,looks.map { CourseStyle.mainColorOf(0,it) }.distinct().size)
         for (look in looks) {
             val context=ContextThemeWrapper(RuntimeEnvironment.getApplication(),look.themeRes)
@@ -95,7 +96,7 @@ class JilongLookActivityTest {
         assertTrue(act.findViewById<View>(R.id.jilongOrnament).performClick())
         val dialog=ShadowDialog.getLatestDialog() as AlertDialog
         val radio=dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!
-        assertEquals(32,radio.childCount)
+        assertEquals(31,radio.childCount)
         val scroll=dialog.findViewById<ScrollView>(R.id.wardrobeScroll)!!
         // 显式测量短屏窗口，证明扩展的选项依然通过 ScrollView 到达而不是被裁掉。
         val density=act.resources.displayMetrics.density
@@ -111,13 +112,13 @@ class JilongLookActivityTest {
         assertEquals(4,(0 until radio.childCount).count { radio.getChildAt(it).visibility==View.VISIBLE })
         category.setSelection(JilongWardrobeGroup.ALL.ordinal)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(32,(0 until radio.childCount).count { radio.getChildAt(it).visibility==View.VISIBLE })
+        assertEquals(31,(0 until radio.childCount).count { radio.getChildAt(it).visibility==View.VISIBLE })
         val ids=(0 until radio.childCount).map { radio.getChildAt(it).id }
         val preview=dialog.findViewById<ImageView>(R.id.wardrobePreview)!!
         for((i,id) in ids.withIndex()) {
-            assertEquals(JilongOutfit.values()[i].title,dialog.findViewById<RadioButton>(id)!!.text.toString())
+            assertEquals(JilongOutfit.selectable()[i].title,dialog.findViewById<RadioButton>(id)!!.text.toString())
             radio.check(id)
-            assertTrue(preview.contentDescription.toString().contains(JilongOutfit.values()[i].title))
+            assertTrue(preview.contentDescription.toString().contains(JilongOutfit.selectable()[i].title))
             assertNotNull(preview.drawable)
         }
         assertEquals(JilongOutfit.SCHOLAR,store.jilongOutfit)
@@ -140,3 +141,4 @@ class JilongLookActivityTest {
         normal.pause().stop().destroy()
     }
 }
+

@@ -21,18 +21,29 @@
             android:visibility="gone">
             <ImageView
                 android:id="@+id/settingsJilongPortrait"
-                android:layout_width="76dp"
-                android:layout_height="94dp"
+                android:layout_width="132dp"
+                android:layout_height="144dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="霁珑肖像" />
-            <TextView
-                android:id="@+id/settingsJilongGreeting"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:textColor="?attr/colorOnPrimaryContainer"
+                android:orientation="vertical"
+                android:layout_marginStart="10dp">
+            <TextView
+                android:id="@+id/settingsJilongGreeting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/settingsJilongWardrobe"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="打开衣橱" />
+            </LinearLayout>
         </LinearLayout>
         <TextView
             android:id="@+id/settingsScheduleInfo"
@@ -319,3 +330,4 @@
             android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>
+

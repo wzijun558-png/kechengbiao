@@ -17,6 +17,11 @@ class JilongOutfitTest {
         assertEquals(JilongOutfit.SCHOLAR, JilongOutfit.restore("unknown"))
         assertEquals(JilongOutfit.PREPPY, JilongOutfit.restore("PREPPY"))
     }
+    @Test fun retiredDuplicateKeepsLegacyKeyButIsNotSelectable() {
+        assertEquals(31,JilongOutfit.selectable().size)
+        assertFalse(JilongOutfit.TIDE in JilongOutfit.selectable())
+        assertEquals(JilongOutfit.SWIMWEAR,JilongOutfit.current(JilongOutfit.TIDE))
+    }
     @Test fun correctedOutfitTitlesPreserveStoredKeys() {
         assertEquals(JilongOutfit.SWIMWEAR, JilongOutfit.restore("SWIMWEAR"))
         assertEquals(JilongOutfit.PREPPY, JilongOutfit.restore("PREPPY"))
@@ -35,3 +40,4 @@ class JilongOutfitTest {
         assertEquals(32,JilongWardrobeGroup.values().filter { it!=JilongWardrobeGroup.ALL }.sumOf { group -> JilongOutfit.values().count(group::includes) })
     }
 }
+
