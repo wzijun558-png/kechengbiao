@@ -1,0 +1,47 @@
+name: Publish Course Table 2.2
+on:
+  push:
+    branches: ['jilong/publish-2.2']
+    paths: ['release-parts/**', '.github/workflows/publish-2.2.yml']
+permissions:
+  contents: write
+concurrency:
+  group: course-table-release-2.2
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify owner-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find release-parts -maxdepth 1 -type f -name 'part-*' | wc -l)" -eq 36
+          cat release-parts/part-* > course-table-2.2.apk
+          test "$(stat -c%s course-table-2.2.apk)" -eq 14110772
+          echo '0cc2ca2f84501b52df4f299079983a84eddfe736e3f6a08274c66db5d6801689  course-table-2.2.apk' | sha256sum --check
+      - name: Publish verified APK as release v2.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite it.'
+            exit 1
+          fi
+          gh release create v2.2 course-table-2.2.apk --repo "$GITHUB_REPOSITORY" --target 6e714847c456deac6692ce14422436967b8922d1 --title '课程表 2.2' --notes '主题视觉升级，新增完整主题配色、独立背景和课表装饰，保留课表数据及通知功能。53 项自动化测试通过。' --latest
+      - name: Verify published release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verified
+          gh release download v2.2 --repo "$GITHUB_REPOSITORY" --pattern course-table-2.2.apk --dir verified
+          test "$(stat -c%s verified/course-table-2.2.apk)" -eq 14110772
+          echo '0cc2ca2f84501b52df4f299079983a84eddfe736e3f6a08274c66db5d6801689  verified/course-table-2.2.apk' | sha256sum --check
+          gh release view v2.2 --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName,assets
