@@ -1,16 +1,10 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "note": "自带时钟响铃（全屏闹钟界面），内置 20 款铃声，支持自定义铃声。",
-  "apkUrl": "https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-  "mirrors": [
-    "https://gh-proxy.com/https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-    "https://ghproxy.net/https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-    "https://gh.ddlc.top/https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-    "https://gh.llkk.cc/https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-    "https://ghfast.top/https://github.com/wzijun558-png/kechengbiao/releases/download/v1.6/course-table-1.6.apk",
-    "http://tl1yx3dr2.hb-bkt.clouddn.com/course-table-1.6.zip"
-  ],
-  "size": 11000670,
-  "md5": "5b476e75cc2e1f04e9dbd64208f51616"
+  "versionCode": 11,
+  "versionName": "2.0",
+  "note": "2.0 正式版：课程表导入与日期确认、多色主题、跨周调课/交换与撤销、通知自检等。",
+  "apkUrl": "https://github.com/wzijun558-png/kechengbiao/releases/download/v2.0/course-table-2.0.apk",
+  "mirrors": [],
+  "size": 10865201,
+  "md5": "896052428f77e631e5d2d5e7b64f5c76",
+  "sha256": "90c7a09a7ec8fa77326987da3e7f9916c743a19995b4f9f3ed3eaa5979c4b331"
 }
