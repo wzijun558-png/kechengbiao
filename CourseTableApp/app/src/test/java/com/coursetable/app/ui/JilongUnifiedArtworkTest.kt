@@ -223,6 +223,7 @@ class JilongUnifiedArtworkTest {
         manager.listView.performItemClick(manager.listView.getChildAt(2),2,0L)
         val confirm=ShadowDialog.getLatestDialog() as AlertDialog
         confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         assertFalse(JilongAlternateFiles.hasImage(RuntimeEnvironment.getApplication(),JilongOutfit.SCHOLAR))
         assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
         ctrl.pause().stop().destroy()
@@ -265,8 +266,19 @@ class JilongUnifiedArtworkTest {
 
     @Test fun sideBySideNeutralSourceFixturesUseActualMainActivityRendering() {
         val store=setupStore()
+        val date=java.time.LocalDate.of(2027,3,1)
+        val courses=listOf(
+            com.coursetable.app.model.CourseEntry(0,"高等数学","示例教师","A101",setOf(1),true,false,"",1,2,""),
+            com.coursetable.app.model.CourseEntry(1,"英语","示例教师","B203",setOf(1),true,false,"",3,2,""),
+            com.coursetable.app.model.CourseEntry(2,"计算机基础","示例教师","C302",setOf(1),true,false,"",1,2,"")
+        )
+        store.saveSchedule(com.coursetable.app.model.Schedule(listOf("示例课表"),date,2,"",
+            com.coursetable.app.model.DEFAULT_WEEKDAY_NAMES,courses),"neutral-preview-fixture")
+        store.selectedDate=date
         val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
         val act=ctrl.get()
+        act.supportFragmentManager.executePendingTransactions()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         val root=act.findViewById<View>(android.R.id.content)
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
         val w=720;val h=1560
@@ -274,6 +286,7 @@ class JilongUnifiedArtworkTest {
         val output=Bitmap.createBitmap(w*2,h+64,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(output);canvas.drawColor(Color.WHITE)
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK;textSize=28f }
+        var measuredContainer: Pair<Int,Int>? = null
         canvas.drawText("ORIGINAL / neutral fixture",16f,40f,paint)
         canvas.drawText("ALTERNATE / neutral fixture",w+16f,40f,paint)
         for((index,source) in listOf(JilongArtSource.ORIGINAL,JilongArtSource.ALTERNATE).withIndex()) {
@@ -284,6 +297,9 @@ class JilongUnifiedArtworkTest {
             // no user-imported or bundled alternate art is captured.
             header.setImageBitmap(b)
             layout(root,w,h)
+            val container = act.findViewById<View>(R.id.contentShell)
+            val position = container.top to container.height
+            if (measuredContainer == null) measuredContainer = position else assertEquals(measuredContainer, position)
             val page=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
             root.draw(Canvas(page))
             canvas.drawBitmap(page,(index*w).toFloat(),64f,null);page.recycle()

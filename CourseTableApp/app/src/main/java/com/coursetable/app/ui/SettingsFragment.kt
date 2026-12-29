@@ -41,6 +41,13 @@ class SettingsFragment : Fragment() {
     private var root: View? = null
     private var viaGuard = false
 
+    override fun onDestroyView() {
+        // Do not keep a detached local-image drawable in the fragment's former view tree.
+        root?.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)?.setImageDrawable(null)
+        root = null
+        super.onDestroyView()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {

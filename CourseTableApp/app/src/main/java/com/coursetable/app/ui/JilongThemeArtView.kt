@@ -80,7 +80,7 @@ class JilongThemeArtView @JvmOverloads constructor(
     internal fun artworkRect(): RectF {
         val d = drawable ?: return RectF()
         return fitArtwork(width.toFloat(), height.toFloat(), d.intrinsicWidth.toFloat(),
-            d.intrinsicHeight.toFloat(), useSafeArea)
+            d.intrinsicHeight.toFloat(), useSafeArea, originalRatio)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -119,11 +119,16 @@ class JilongThemeArtView @JvmOverloads constructor(
     }
 
     companion object {
-        internal fun fitArtwork(w: Float, h: Float, sourceW: Float, sourceH: Float, safe: Boolean): RectF {
-            if (w <= 0 || h <= 0 || sourceW <= 0 || sourceH <= 0) return RectF()
-            val left = if (safe) w * .50f else 0f
-            val right = if (safe) w * .98f else w
-            val scale = min((right-left) / sourceW, h / sourceH)
+        internal fun fitArtwork(w: Float, h: Float, sourceW: Float, sourceH: Float,
+                                safe: Boolean, originalRatio: Float): RectF {
+            if (w <= 0 || h <= 0 || sourceW <= 0 || sourceH <= 0 || originalRatio <= 0) return RectF()
+            // The exact original's fitted rectangle is the anchor on every screen, including
+            // wide landscape windows where the height cap narrows the original canvas.
+            val logicalWidth = min(w, h * originalRatio)
+            val logicalHeight = min(h, w / originalRatio)
+            val left = if (safe) w * .50f else (w-logicalWidth)/2f
+            val right = (w+logicalWidth)/2f - if (safe) logicalWidth*.02f else 0f
+            val scale = min((right-left) / sourceW, logicalHeight / sourceH)
             val dw = sourceW * scale
             val dh = sourceH * scale
             val center = (left+right)/2f
