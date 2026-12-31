@@ -226,7 +226,14 @@ object XlsReader {
                 0x0085 -> { // BOUNDSHEET (globals)
                     if (len >= 8) {
                         val pos = le.u32(dataStart)
-                        val (nm, _) = unicodeString(dataStart + 6, dataEnd)
+                        // BOUNDSHEET8 uses ShortXLUnicodeString (one-byte cch),
+                        // unlike SST/LABEL's two-byte cch. Keep the first character.
+                        val chars = le.u8(dataStart + 6)
+                        val wide = (le.u8(dataStart + 7) and 1) != 0
+                        val stride = if (wide) 2 else 1
+                        val count = minOf(chars, (dataEnd - dataStart - 8) / stride)
+                        val nm = String(wb, dataStart + 8, count * stride,
+                            if (wide) Charsets.UTF_16LE else Charsets.ISO_8859_1)
                         boundsheets.add(pos to nm)
                     }
                 }
