@@ -2,6 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_daily"
+        android:title="今日速览"
+        app:actionLayout="@layout/action_daily"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/action_overview"
         android:title="全部课程"
         app:showAsAction="never" />

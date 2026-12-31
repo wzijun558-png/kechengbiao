@@ -11,6 +11,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.GestureDetector
 import com.coursetable.app.engine.CourseMovePlanner
+import com.coursetable.app.engine.JilongNest
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.coursetable.app.R
@@ -32,6 +33,10 @@ class WeekGridView @JvmOverloads constructor(
     var onCourseClick: ((LocalDate, CourseEntry) -> Unit)? = null
     var onCourseDoubleTap: ((LocalDate, CourseEntry, Int) -> Unit)? = null
     var onSlotClick: ((LocalDate, Int, CourseEntry?) -> Boolean)? = null
+    var onNestClick: (() -> Unit)? = null
+    private var badge: NestBadge? = null
+    private val nestBounds = RectF()
+    internal val visibleNest: JilongNest? get() = if (moveSelection == null) badge?.nest else null
     private var moveSelection: CourseMovePlanner.Selection? = null
     private var currentWeek = 1
     fun showMoveSelection(value: CourseMovePlanner.Selection?) {
@@ -108,6 +113,10 @@ class WeekGridView @JvmOverloads constructor(
         }
         cols = days
         entriesByDay = activeByDay
+        badge = if (schedule == null || moveSelection != null) null else JilongLook.active(context)?.let { active ->
+            JilongNest.choose(days.map { it.dayIdx }, activeByDay, lanes, weekStart, today)
+                ?.let { NestBadge(context, it, active) }
+        }
         colorIndexMap = CourseStyle.indexMap(schedule)
         requestLayout()
         invalidate()
@@ -132,6 +141,17 @@ class WeekGridView @JvmOverloads constructor(
     private fun colWidth(): Float {
         val n = maxOf(cols.size, 1)
         return (width - cellPad * 2) / n
+    }
+
+    private fun placeNest(): Boolean {
+        val nest = visibleNest ?: return false
+        val column = cols.indexOfFirst { it.dayIdx == nest.day }
+        if (column < 0) return false
+        val left = cellPad + column * colWidth()
+        val top = headerH + (nest.first - 1) * slotH
+        nestBounds.set(left + cellPad, top + cellPad, left + colWidth() - cellPad,
+            top + nest.height * slotH - cellPad)
+        return true
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -191,6 +211,8 @@ class WeekGridView @JvmOverloads constructor(
                 canvas.drawText(dateStr, cx, yDate, textHeadSub)
             }
         }
+
+        if (placeNest()) badge?.draw(canvas, nestBounds)
 
         // 课程卡片
         for ((i, c) in cols.withIndex()) {
@@ -352,6 +374,11 @@ class WeekGridView @JvmOverloads constructor(
             val hit = hitAt(e.x, e.y) ?: return false
             performClick()
             if (hit.slot != null && onSlotClick?.invoke(hit.date, hit.slot, hit.course) == true) return true
+            if (hit.course == null && hit.slot != null && onNestClick != null &&
+                placeNest() && nestBounds.contains(e.x, e.y) && JilongLook.active(context) != null) {
+                onNestClick?.invoke()
+                return true
+            }
             if (hit.course != null) onCourseClick?.invoke(hit.date, hit.course)
             else onDayClick?.invoke(hit.date)
             return true

@@ -164,6 +164,11 @@ class Store(context: Context) {
         get() = sp.getBoolean(KEY_WEEKEND, false)
         set(v) = sp.edit().putBoolean(KEY_WEEKEND, v).apply()
 
+    /** 只影响摸鱼计算器，不改变课前提醒。 */
+    var travelMinutes: Int
+        get() = sp.getInt("break_travel_minutes", 10).coerceIn(0, 60)
+        set(v) = sp.edit().putInt("break_travel_minutes", v.coerceIn(0, 60)).apply()
+
     var selectedDate: LocalDate
         get() = runCatching { LocalDate.parse(sp.getString(KEY_SELECTED, LocalDate.now().toString())) }
             .getOrDefault(LocalDate.now())

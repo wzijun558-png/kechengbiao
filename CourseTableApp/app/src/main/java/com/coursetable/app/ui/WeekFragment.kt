@@ -141,6 +141,8 @@ class WeekFragment : Fragment() {
             sourceSchedule = null
         }
         if (schedule == null) {
+            grid.onNestClick = null
+            grid.configure(null, LocalDate.now(), 1, LocalDate.now(), null, false, false)
             content.visibility = View.GONE
             empty.visibility = View.VISIBLE
             return
@@ -182,5 +184,8 @@ class WeekFragment : Fragment() {
             showWeekend = act.store.showWeekend || selection != null,
             weekendHasCourses = schedule.hasWeekendEntries()
         )
+        grid.onNestClick = if (grid.visibleNest == null) null else {
+            { DailySheet.open(act, agenda = true) }
+        }
     }
 }

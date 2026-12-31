@@ -1,0 +1,96 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dailyScroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:paddingHorizontal="16dp"
+    android:paddingBottom="22dp"
+    android:scrollbars="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <LinearLayout style="@style/DailyRow"
+            android:layout_marginTop="8dp" android:layout_marginBottom="4dp">
+            <TextView style="@style/DailyTitle" android:text="今日速览" android:textSize="21sp" />
+            <TextView style="@style/DailyText" android:id="@+id/dailyDate"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp" />
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Material3.Button.TextButton" android:id="@+id/dailyClose"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="52dp" android:paddingHorizontal="8dp" android:text="关闭" />
+        </LinearLayout>
+        <FrameLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:backgroundTint="?attr/colorPrimary">
+            <ImageView
+                android:layout_width="102dp" android:layout_height="82dp"
+                android:layout_gravity="end|top" android:layout_marginEnd="8dp"
+                android:layout_marginTop="9dp" android:importantForAccessibility="no"
+                android:alpha="0.65" android:src="@drawable/daily_sun" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:padding="16dp" android:orientation="vertical">
+                <TextView style="@style/DailyText" android:text="距离解放" android:textStyle="bold"
+                    android:textColor="?attr/colorOnPrimary" android:letterSpacing="0.08" />
+                <TextView style="@style/DailyTitle" android:id="@+id/dailyCountdown"
+                    android:textSize="31sp" android:textColor="?attr/colorOnPrimary"
+                    android:fontFeatureSettings="tnum" android:layout_marginVertical="4dp" />
+                <TextView style="@style/DailyText" android:id="@+id/dailyRemaining"
+                    android:textColor="?attr/colorOnPrimary" />
+                <TextView style="@style/DailyMeta" android:id="@+id/dailyTerm" android:textSize="12sp"
+                    android:textColor="?attr/colorOnPrimary" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout android:id="@+id/dailyCompanion"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout style="@style/DailyCard">
+            <TextView style="@style/DailyTitle" android:text="摸鱼计算器" />
+            <TextView style="@style/DailyMeta" android:id="@+id/dailyBreak"
+                android:textSize="19sp" android:textStyle="bold" android:textColor="?attr/colorPrimary"
+                android:fontFeatureSettings="tnum" />
+            <TextView style="@style/DailyMeta" android:id="@+id/dailyNext" />
+            <LinearLayout style="@style/DailyRow" android:id="@+id/dailyTravelRow"
+                android:layout_marginTop="4dp">
+                <TextView style="@style/DailyText" android:id="@+id/dailyTravelLabel"
+                    android:labelFor="@id/dailyTravel" />
+                <SeekBar android:id="@+id/dailyTravel"
+                    android:layout_width="0dp" android:layout_height="48dp"
+                    android:layout_weight="1" android:max="12"
+                    android:progressTint="?attr/colorPrimary" android:thumbTint="?attr/colorPrimary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/DailyCard">
+            <LinearLayout style="@style/DailyRow">
+                <TextView style="@style/DailyTitle" android:text="早八幸存者"
+                    android:layout_width="0dp" android:layout_weight="1" />
+                <TextView style="@style/DailyTitle" android:id="@+id/dailyEarly"
+                    android:textColor="?attr/colorPrimary" />
+            </LinearLayout>
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:id="@+id/dailyEarlyBar"
+                android:layout_width="match_parent" android:layout_height="8dp"
+                android:layout_marginTop="9dp" android:progressTint="?attr/colorPrimary"
+                android:progressBackgroundTint="?attr/colorPrimaryContainer" />
+            <TextView style="@style/DailyMeta" android:id="@+id/dailyEarlySummary" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/DailyCard">
+            <LinearLayout style="@style/DailyRow">
+                <TextView style="@style/DailyTitle" android:text="今日运势"
+                    android:layout_width="0dp" android:layout_weight="1" />
+                <TextView style="@style/DailyTitle" android:id="@+id/dailyFortune"
+                    android:textColor="?attr/colorPrimary" />
+            </LinearLayout>
+            <TextView style="@style/DailyMeta" android:id="@+id/dailyWish" android:textColor="@color/ink" />
+            <TextView style="@style/DailyMeta" android:id="@+id/dailyLucky" />
+        </LinearLayout>
+
+        <TextView style="@style/DailyText" android:id="@+id/dailyNote"
+            android:layout_marginTop="12dp" android:layout_gravity="center_horizontal"
+            android:gravity="center" android:textSize="12sp"
+            android:text="按当前课表的整组时段计算，单节沿用所在组的起止时间" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

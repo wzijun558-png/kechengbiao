@@ -47,6 +47,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import com.coursetable.app.data.Store
 import com.coursetable.app.engine.TermCalendar
+import com.coursetable.app.engine.DailyPlan
 import com.coursetable.app.engine.JilongOutfit
 import com.coursetable.app.engine.ThemeChoice
 import android.widget.ImageView
@@ -55,6 +56,7 @@ import android.widget.RadioGroup
 import com.coursetable.app.model.Schedule
 import com.coursetable.app.notify.DailyReminder
 import com.coursetable.app.ui.DayFragment
+import com.coursetable.app.ui.DailySheet
 import com.coursetable.app.ui.ImportFragment
 import com.coursetable.app.ui.MonthFragment
 import com.coursetable.app.ui.OverviewFragment
@@ -442,6 +444,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun refreshAll() {
+        refreshDailyCaption()
         for ((t, f) in mainFragments) {
             if (!f.isAdded) continue
             when (t) {
@@ -767,6 +770,7 @@ class MainActivity : AppCompatActivity() {
             setImageResource(look.chibiRes)
             contentDescription = "Q版霁珑 · " + outfit.title
             setOnClickListener { showJilongArt(look.chibiRes, "Q版霁珑 · " + outfit.title) }
+            setOnLongClickListener { DailySheet.open(this@MainActivity, agenda = true); true }
         }
         findViewById<TextView>(R.id.jilongBannerTitle).text = "✦ 霁珑 · " + look.sceneTitle
         findViewById<TextView>(R.id.jilongOutfitCaption).text = JilongGreeting.forHour(LocalTime.now().hour) + " · " + outfit.subtitle
@@ -1032,16 +1036,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (secureForLocal && localAccess == null) schedulePublicWindow()
-        if(::store.isInitialized && JilongLook.active(store)!=null) {
-            findViewById<TextView>(R.id.jilongOutfitCaption)?.text =
-                JilongGreeting.forHour(LocalTime.now().hour)+" · "+store.jilongOutfit.subtitle
-        }
+        refreshDailyCaption()
+    }
+
+    internal fun refreshDailyCaption(now: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
+        val active = JilongLook.active(store) ?: return
+        val earlyMonday = now.dayOfWeek == java.time.DayOfWeek.MONDAY &&
+            DailyPlan(currentSchedule()).at(now).mondayEarly
+        val greeting = if (earlyMonday) "周一受难日" else JilongGreeting.forHour(now.hour)
+        findViewById<TextView>(R.id.jilongOutfitCaption).text = greeting + " · " + active.outfit.subtitle
     }
 
     // ---------- menu ----------
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+        menu.findItem(R.id.action_daily)?.actionView?.setOnClickListener { DailySheet.open(this) }
         val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
         toolbar.overflowIcon?.mutate()?.setTint(com.google.android.material.color.MaterialColors.getColor(
             this, com.google.android.material.R.attr.colorOnPrimary, android.graphics.Color.WHITE))
@@ -1055,6 +1065,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.action_overview -> { openOverview(); true }
+            R.id.action_daily -> { DailySheet.open(this); true }
             R.id.action_import -> { openImport(); true }
             R.id.action_schedules -> {
                 val saved = store.savedSchedules()
