@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build canonical schedule JSON from the BIFF8 dump of 课表.xls.
+"""Build canonical schedule JSON from the fictional demo-timetable.xls.
 Also emits a content-equivalent .xlsx twin (inline strings) to exercise the
 xlsx import path of the app, and prints a verification summary.
 """
@@ -12,10 +12,10 @@ sys.path.insert(0, HERE)
 
 from read_xls import Ole2, XlsBook
 
-SRC = os.path.join(ROOT, '课表.xls')
+SRC = os.path.join(ROOT, 'samples', 'demo-timetable.xls')
 DUMP = os.path.join(ROOT, '_canon_dump.txt')
 
-# ---------- 1. raw grid from the real file ----------
+# ---------- 1. raw grid from the fictional sample ----------
 data = open(SRC, 'rb').read()
 ole = Ole2(data)
 book = XlsBook(ole.stream('Workbook'))
@@ -96,7 +96,13 @@ for r in range(0, head_row):
 grid_text = {}   # (dayIdx, slot) -> raw text with newlines
 for (c, d, name) in day_cols:
     for (r, n) in slot_rows:
-        grid_text[(d, n)] = cell(r, c).rstrip()
+        v = cell(r, c)
+        if not v:
+            for r1,r2,c1,c2 in merged:
+                if r1 <= r <= r2 and c1 <= c <= c2:
+                    v = cell(r1,c1)
+                    break
+        grid_text[(d, n)] = v.rstrip()
 
 # ---------- 4. split cell into course blocks ----------
 def split_blocks(text):
@@ -215,7 +221,7 @@ for (d, sig), slots in sorted(presence.items()):
 entries.sort(key=lambda e: (e['day'], e['startSlot'], e['slotSpan'], e['name']))
 
 # ---------- 6. assemble canonical document ----------
-week1 = '2026-08-31'
+week1 = '2027-03-01'
 weekCount = max(max(e['weeks']) if isinstance(e['weeks'], list) else 0 for e in entries)
 timePairs = [  # (slots pair label, 12h original text, 24h range)
     ('1-2节', '8:20-10:00', '8:20-10:00'),
@@ -244,7 +250,7 @@ for e in entries:
                            ('day', 'name', 'teacher', 'weeksText', 'weeks', 'weeksUnparsed',
                             'room', 'startSlot', 'slotSpan', 'raw')})
 
-out_path = os.path.join(ROOT, 'samples', '课表-王梓俊.json')
+out_path = os.path.join(ROOT, 'build-fixture-check', 'demo-timetable-extracted.json')
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with io.open(out_path, 'w', encoding='utf-8') as f:
     json.dump(doc, f, ensure_ascii=False, indent=1)
@@ -339,7 +345,7 @@ def build_xlsx(doc, path):
         z.writestr('xl/worksheets/sheet1.xml', sheetxml)
     return path
 
-xlsx_out = os.path.join(ROOT, 'samples', '课表-王梓俊.xlsx')
+xlsx_out = os.path.join(ROOT, 'build-fixture-check', 'demo-timetable-extracted.xlsx')
 build_xlsx(doc, xlsx_out)
 print('xlsx ->', xlsx_out, os.path.getsize(xlsx_out), 'bytes')
 

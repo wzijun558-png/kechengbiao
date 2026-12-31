@@ -26,3 +26,6 @@ __pycache__/
 # === IDE ===
 .idea/
 *.iml
+
+# Synthetic fixture diagnostic output
+/build-fixture-check/
