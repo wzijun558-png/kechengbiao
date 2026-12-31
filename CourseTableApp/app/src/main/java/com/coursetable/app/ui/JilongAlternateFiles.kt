@@ -148,4 +148,94 @@ object JilongAlternateFiles {
             if (it !== bitmap) bitmap.recycle()
         }
     }
+
+    // Keep the 00–30 export order stable even if the wardrobe UI is reordered.
+    private val batchOrder = listOf(
+        JilongOutfit.SCHOLAR,
+        JilongOutfit.SWIMWEAR,
+        JilongOutfit.PREPPY,
+        JilongOutfit.GOWN,
+        JilongOutfit.MAID,
+        JilongOutfit.QIPAO,
+        JilongOutfit.KIMONO,
+        JilongOutfit.KNIGHT,
+        JilongOutfit.WEDDING_WHITE,
+        JilongOutfit.WEDDING_CHINESE,
+        JilongOutfit.WEDDING_STAR,
+        JilongOutfit.WEDDING_BLACK,
+        JilongOutfit.MOON,
+        JilongOutfit.SCARLET,
+        JilongOutfit.IVORY_QIPAO,
+        JilongOutfit.INK_QIPAO,
+        JilongOutfit.MORNING,
+        JilongOutfit.WINTER,
+        JilongOutfit.OFFICE,
+        JilongOutfit.VELVET,
+        JilongOutfit.SAKURA,
+        JilongOutfit.GODDESS,
+        JilongOutfit.WITCH,
+        JilongOutfit.STEAMPUNK,
+        JilongOutfit.WILD,
+        JilongOutfit.STARSHIP,
+        JilongOutfit.SNOW,
+        JilongOutfit.MERMAID,
+        JilongOutfit.JAZZ,
+        JilongOutfit.GARDEN,
+        JilongOutfit.SCHOLAR_NEW
+    )
+
+    fun importBatch(context: Context, uri: Uri): Int {
+        val root = folder(context)
+        val staged = mutableMapOf<JilongOutfit, File>()
+        var saved = 0
+        try {
+            root.mkdirs()
+            val source = context.contentResolver.openInputStream(uri) ?: return -1
+            java.util.zip.ZipInputStream(source.buffered()).use { zip ->
+                var total = 0L
+                var entries = 0
+                val buffer = ByteArray(32768)
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    require(++entries <= 64)
+                    if (entry.isDirectory) {
+                        require(zip.read() == -1)
+                        continue
+                    }
+                    val name = entry.name.substringAfterLast('/')
+                    require(name.matches(Regex("[0-9]{2}_.+[.](png|jpg|jpeg|webp)", RegexOption.IGNORE_CASE)))
+                    val outfit = batchOrder[name.take(2).toInt()]
+                    require(outfit !in staged && outfit in JilongOutfit.selectable())
+                    val tmp = File.createTempFile("batch-", ".tmp", root)
+                    staged[outfit] = tmp
+                    tmp.outputStream().use { out ->
+                        var bytes = 0
+                        while (true) {
+                            val n = zip.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            bytes += n
+                            require(bytes <= MAX_BYTES && total <= 128L * 1024 * 1024)
+                            out.write(buffer, 0, n)
+                        }
+                    }
+                    val probe = decode(tmp) ?: return -1
+                    probe.recycle()
+                }
+            }
+            require(staged.size == batchOrder.size)
+            synchronized(this) {
+                for ((outfit, tmp) in staged) {
+                    if (hasImage(context, outfit)) continue
+                    if (!tmp.renameTo(asset(context, outfit))) return -2
+                    saved++
+                }
+            }
+            return saved
+        } catch (_: Exception) {
+            return if (saved == 0) -1 else -2
+        } finally {
+            staged.values.forEach { it.delete() }
+        }
+    }
 }

@@ -111,6 +111,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var batchPending = false
+    private val batchPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val authorized = batchPending
+        batchPending = false
+        if (authorized && uri != null && ::store.isInitialized && JilongLook.active(store) != null) {
+            val app = applicationContext
+            Toast.makeText(app, "正在检查衣装包…", Toast.LENGTH_SHORT).show()
+            kotlin.concurrent.thread(name = "wardrobe-import") {
+                val count = JilongAlternateFiles.importBatch(app, uri)
+                val message = when (count) {
+                    -1 -> "未导入。请检查 ZIP 内是否有编号 00–30 的 31 张有效图片"
+                    -2 -> "未全部写入，请检查存储空间后重新导入"
+                    else -> "已导入 ${count} 张，保留已有 ${31-count} 张。请重新验证后使用"
+                }
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         pendingAlternate = savedInstanceState?.getString("pendingAlternate")?.let { JilongOutfit.restore(it) }
 
@@ -590,7 +611,7 @@ class MainActivity : AppCompatActivity() {
         privateDialog?.dismiss()
         val has = JilongAlternateFiles.hasImage(this, outfit)
         val labels = listOf(if (has) "在课表中使用本地图片" else "在课表中使用本地图片（未导入）",
-            "从本机导入或替换", "删除本地图片", "退出并锁定")
+            "从本机导入或替换", "删除本地图片", "退出并锁定", "批量导入 ZIP（00–30，仅填空位）")
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("本地衣橱 · " + outfit.subtitle)
             .setItems(labels.toTypedArray()) { _, index ->
@@ -633,6 +654,16 @@ class MainActivity : AppCompatActivity() {
                         confirm.setOnDismissListener { if (privateDialog === confirm) privateDialog = null }
                     }
                     3 -> lockLocalArt()
+                    4 -> {
+                        lockLocalArt()
+                        batchPending = true
+                        try {
+                            batchPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                        } catch (_: Exception) {
+                            batchPending = false
+                            Toast.makeText(this, "无法打开文件选择器", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             }
             .setNegativeButton("返回", null).create()
