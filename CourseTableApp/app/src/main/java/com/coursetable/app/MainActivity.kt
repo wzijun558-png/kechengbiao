@@ -1020,32 +1020,23 @@ class MainActivity : AppCompatActivity() {
             .setView(panel).setPositiveButton("关闭",null).show()
     }
 
-    private val dayChanged = object : android.content.BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: android.content.Intent) = refreshAll()
-    }
-    private var watchingDay = false
-
-    override fun onStart() {
-        super.onStart()
+    // Refresh a week grid left open overnight. No receiver, alarm or background work.
+    private val midnightRefresh = Runnable {
         if (JilongLook.active(store) != null) {
-            val changes = android.content.IntentFilter(android.content.Intent.ACTION_DATE_CHANGED).apply {
-                addAction(android.content.Intent.ACTION_TIME_CHANGED)
-                addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
-            }
-            ContextCompat.registerReceiver(this, dayChanged, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
-            watchingDay = true
+            refreshAll()
+            scheduleNextDay()
         }
     }
 
-    override fun onStop() {
-        if (watchingDay) {
-            unregisterReceiver(dayChanged)
-            watchingDay = false
-        }
-        super.onStop()
+    private fun scheduleNextDay() {
+        val now = java.time.ZonedDateTime.now()
+        val next = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+        val delay = java.time.Duration.between(now, next).toMillis() + 100L
+        findViewById<View>(R.id.jilongBanner).postDelayed(midnightRefresh, delay)
     }
 
     override fun onPause() {
+        findViewById<View>(R.id.jilongBanner)?.removeCallbacks(midnightRefresh)
         if (::store.isInitialized) lockLocalArt(false)
         super.onPause()
     }
@@ -1054,6 +1045,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (secureForLocal && localAccess == null) schedulePublicWindow()
         refreshDailyCaption()
+        if (JilongLook.active(store) != null) scheduleNextDay()
     }
 
     internal fun refreshDailyCaption(now: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
