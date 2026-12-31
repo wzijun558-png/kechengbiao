@@ -15,10 +15,14 @@
             <TextView style="@style/DailyTitle" android:text="今日速览" android:textSize="21sp" />
             <TextView style="@style/DailyText" android:id="@+id/dailyDate"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp" />
-            <com.google.android.material.button.MaterialButton
-                style="@style/Widget.Material3.Button.TextButton" android:id="@+id/dailyClose"
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/dailyClose"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:minWidth="52dp" android:paddingHorizontal="8dp" android:text="关闭" />
+                android:background="?attr/selectableItemBackground"
+                android:stateListAnimator="@null" android:elevation="0dp"
+                android:minWidth="56dp" android:minHeight="48dp" android:padding="8dp"
+                android:gravity="center" android:text="关闭" android:textSize="14sp"
+                android:textStyle="bold" android:textColor="?attr/colorPrimary" />
         </LinearLayout>
         <FrameLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"

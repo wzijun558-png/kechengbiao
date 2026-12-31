@@ -25,7 +25,6 @@ import com.coursetable.app.model.CourseEntry
 import com.coursetable.app.model.courseDisplayName
 import com.coursetable.app.model.WEEKDAY_SHORT
 import com.coursetable.app.engine.TimeText
-import java.time.LocalTime
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -756,7 +755,6 @@ class MainActivity : AppCompatActivity() {
     /** 背景及边框随衣装更新；全局 Material 颜色由同一套主题资源在重建时应用。 */
     private fun refreshJilongAppearance() {
         val look = JilongLook.active(store) ?: return
-        val outfit = look.outfit
         findViewById<View>(R.id.jilongBanner).background=GradientDrawable().apply {
             setColor(look.primary);cornerRadius=10f*resources.displayMetrics.density
             setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1),look.frame)
@@ -766,14 +764,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.jilongBannerTitle).setTextColor(look.surface)
         findViewById<TextView>(R.id.jilongOutfitCaption).setTextColor(look.surface)
         refreshJilongArtwork()
-        findViewById<ImageView>(R.id.jilongHeaderChibi).apply {
-            setImageResource(look.chibiRes)
-            contentDescription = "Q版霁珑 · " + outfit.title
-            setOnClickListener { showJilongArt(look.chibiRes, "Q版霁珑 · " + outfit.title) }
-            setOnLongClickListener { DailySheet.open(this@MainActivity, agenda = true); true }
-        }
         findViewById<TextView>(R.id.jilongBannerTitle).text = "✦ 霁珑 · " + look.sceneTitle
-        findViewById<TextView>(R.id.jilongOutfitCaption).text = JilongGreeting.forHour(LocalTime.now().hour) + " · " + outfit.subtitle
+        refreshDailyCaption()
         findViewById<ImageView>(R.id.jilongScene).setImageResource(look.sceneRes)
         findViewById<View>(R.id.contentShell).setBackgroundColor(look.surface)
         findViewById<View>(R.id.jilongSceneScrim).background = GradientDrawable(
@@ -1028,6 +1020,31 @@ class MainActivity : AppCompatActivity() {
             .setView(panel).setPositiveButton("关闭",null).show()
     }
 
+    private val dayChanged = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: android.content.Intent) = refreshAll()
+    }
+    private var watchingDay = false
+
+    override fun onStart() {
+        super.onStart()
+        if (JilongLook.active(store) != null) {
+            val changes = android.content.IntentFilter(android.content.Intent.ACTION_DATE_CHANGED).apply {
+                addAction(android.content.Intent.ACTION_TIME_CHANGED)
+                addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+            }
+            ContextCompat.registerReceiver(this, dayChanged, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+            watchingDay = true
+        }
+    }
+
+    override fun onStop() {
+        if (watchingDay) {
+            unregisterReceiver(dayChanged)
+            watchingDay = false
+        }
+        super.onStop()
+    }
+
     override fun onPause() {
         if (::store.isInitialized) lockLocalArt(false)
         super.onPause()
@@ -1045,6 +1062,14 @@ class MainActivity : AppCompatActivity() {
             DailyPlan(currentSchedule()).at(now).mondayEarly
         val greeting = if (earlyMonday) "周一受难日" else JilongGreeting.forHour(now.hour)
         findViewById<TextView>(R.id.jilongOutfitCaption).text = greeting + " · " + active.outfit.subtitle
+        val art = if (earlyMonday) R.drawable.jilong_chibi_sleep else active.chibiRes
+        val title = "Q版霁珑 · " + if (earlyMonday) greeting else active.outfit.title
+        findViewById<ImageView>(R.id.jilongHeaderChibi).apply {
+            setImageResource(art)
+            contentDescription = title
+            setOnClickListener { showJilongArt(art, title) }
+            setOnLongClickListener { DailySheet.open(this@MainActivity, agenda = true); true }
+        }
     }
 
     // ---------- menu ----------

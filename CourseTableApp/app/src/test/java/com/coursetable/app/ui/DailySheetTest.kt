@@ -91,6 +91,35 @@ class DailySheetTest {
         controller.pause().stop().destroy()
     }
 
+    @Test @Config(sdk = [32], qualifiers = "w320dp-h480dp-xhdpi")
+    fun shortScreenAllowsScrollingAndClosingWithIndependentTravelSetting() {
+        val controller = launch(ThemeChoice.MINT, false)
+        val act = controller.get()
+        act.store.travelMinutes = 15
+        act.store.classLeadMin = 30
+        DailySheet.open(act)
+        val sheet = act.sheet()
+        sheet.renderAt(monday.atTime(8, 35))
+        val root = sheet.requireView() as androidx.core.widget.NestedScrollView
+        root.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 640, 800)
+        val close = root.findViewById<TextView>(R.id.dailyClose)
+        assertTrue(close.width >= 96 && close.height >= 96)
+        assertEquals("关闭", close.text.toString())
+        assertTrue(root.findViewById<TextView>(R.id.dailyBreak).text.contains("00:05:00"))
+        assertEquals(30, act.store.classLeadMin)
+        assertTrue(root.canScrollVertically(1))
+        root.scrollTo(0, root.getChildAt(0).height)
+        assertTrue(root.scrollY > 0)
+        assertFalse(root.canScrollVertically(1))
+        root.scrollTo(0, 0)
+        assertTrue(close.performClick())
+        act.supportFragmentManager.executePendingTransactions()
+        assertTrue(act.supportFragmentManager.fragments.none { it is DailySheet })
+        controller.pause().stop().destroy()
+    }
+
     @Test fun nestTapOpensAgendaButNeverInterceptsMove() {
         val controller = launch(ThemeChoice.JILONG, true)
         val act = controller.get()
@@ -129,8 +158,10 @@ class DailySheetTest {
         val time = monday.atTime(8, 35)
         act.refreshDailyCaption(time)
         assertTrue(act.findViewById<TextView>(R.id.jilongOutfitCaption).text.contains("周一受难日"))
+        assertTrue(act.findViewById<ImageView>(R.id.jilongHeaderChibi).contentDescription.contains("周一受难日"))
         act.refreshDailyCaption(time.plusWeeks(1))
         assertFalse(act.findViewById<TextView>(R.id.jilongOutfitCaption).text.contains("周一受难日"))
+        assertFalse(act.findViewById<ImageView>(R.id.jilongHeaderChibi).contentDescription.contains("周一受难日"))
         assertTrue(act.findViewById<ImageView>(R.id.jilongHeaderChibi).performLongClick())
         val sheet = act.sheet()
         sheet.renderAt(time)

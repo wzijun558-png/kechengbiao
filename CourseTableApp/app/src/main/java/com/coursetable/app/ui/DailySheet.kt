@@ -50,7 +50,8 @@ class DailySheet : BottomSheetDialogFragment() {
     private val store: Store get() = (requireActivity() as MainActivity).store
     private lateinit var plan: DailyPlan
     private var expanded = false
-    private var agendaKey: Triple<LocalDate, Int, JilongLook>? = null
+    private data class AgendaKey(val date: LocalDate, val hour: Int, val look: JilongLook, val line: String?)
+    private var agendaKey: AgendaKey? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View =
         inflater.inflate(R.layout.sheet_daily, container, false)
@@ -130,6 +131,7 @@ class DailySheet : BottomSheetDialogFragment() {
         }
         val earlyText = when {
             s.term == null -> "导入后统计本学期的早八"
+            s.partial && s.earlyDays == 0 -> "暂未找到时间明确的早八"
             s.earlyDays == 0 -> "没有排到早八，闹钟可以松口气了。"
             s.survived == s.earlyDays -> "本学期的早八，全部熬过去了！"
             else -> "已熬过 ${s.survived} 天，还有 ${s.earlyDays - s.survived} 天"
@@ -213,14 +215,14 @@ class DailySheet : BottomSheetDialogFragment() {
             return
         }
         val now = snapshot.now
-        val key = Triple(now.toLocalDate(), now.hour * 60 + now.minute, look)
+        val line = JilongDay.mondayLine(snapshot)
+        val key = AgendaKey(now.toLocalDate(), now.hour, look, line)
         if (key == agendaKey && host.childCount != 0) return
         agendaKey = key
         if (host.childCount == 0) layoutInflater.inflate(R.layout.daily_companion, host, true)
         val rows = host.findViewById<LinearLayout>(R.id.dailyAgenda)
         val lessons = JilongDay.lessons(now.toLocalDate())
         val current = lessons.indexOfLast { it.start <= now.toLocalTime() }
-        val line = JilongDay.mondayLine(snapshot)
         host.put(R.id.dailyMood, line ?: lessons.getOrNull(current)?.let { "正在学 · " + it.title }
             ?: "还在睡，八点才开课。")
         host.findViewById<ImageView>(R.id.dailyChibi).setImageResource(
