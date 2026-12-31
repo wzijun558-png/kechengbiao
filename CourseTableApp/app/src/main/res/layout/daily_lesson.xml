@@ -1,9 +1,0 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/DailyRow" android:paddingVertical="8dp" android:paddingHorizontal="10dp">
-    <TextView style="@style/DailyText" android:id="@+id/lessonTime"
-        android:textStyle="bold" android:fontFeatureSettings="tnum" />
-    <TextView style="@style/DailyText" android:id="@+id/lessonName"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" />
-    <TextView style="@style/DailyText" android:id="@+id/lessonNow" android:text="此刻"
-        android:textColor="?attr/colorOnPrimaryContainer" android:textStyle="bold" />
-</LinearLayout>

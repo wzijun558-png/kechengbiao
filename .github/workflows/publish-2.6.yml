@@ -1,0 +1,41 @@
+name: Publish verified course table 2.6
+on:
+  push:
+    branches:
+      - jilong/publish-2.6
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_SHA256: e12c048a53727cf18af488617e344894047a30c6946d20319a4abefc64deeeb6
+      EXPECTED_SIZE: '50046697'
+      TARGET_COMMIT: d7274a18cafa93db31c4cb8cfde031005c552544
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find release-parts -maxdepth 1 -type f | wc -l)" = 128
+          cat release-parts/part-* > course-table-2.6.apk
+          test "$(stat -c %s course-table-2.6.apk)" = "$EXPECTED_SIZE"
+          echo "$EXPECTED_SHA256  course-table-2.6.apk" | sha256sum -c -
+      - name: Publish exact verified package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.6 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v2.6 course-table-2.6.apk --repo "$GITHUB_REPOSITORY" --target "$TARGET_COMMIT" --title "课程表 2.6" --notes "课程表 2.6 正式版。新增摸鱼中心统计、课程编辑及主题体验优化；119 项自动化测试通过。沿用历史正式 APK 签名证书和原包名，支持覆盖升级。" --latest
+          mkdir downloaded
+          gh release download v2.6 --repo "$GITHUB_REPOSITORY" --pattern course-table-2.6.apk --dir downloaded
+          test "$(stat -c %s downloaded/course-table-2.6.apk)" = "$EXPECTED_SIZE"
+          echo "$EXPECTED_SHA256  downloaded/course-table-2.6.apk" | sha256sum -c -
+          gh release view v2.6 --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,url,assets --jq '{tagName,isDraft,isPrerelease,url,assets:[.assets[]|{name,size,url}]}'
