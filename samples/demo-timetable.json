@@ -1,0 +1,594 @@
+{
+ "formatVersion": 1,
+ "sourceFile": "demo-timetable.xls",
+ "term": {
+  "titleLines": [
+   "2027春季虚构教学课表（演示）",
+   "姓名：示例学生  院系：虚构学院  班级：演示班"
+  ],
+  "week1Monday": "2027-03-01",
+  "weekCount": 18,
+  "comment": "本课表完全虚构，仅用于解析器测试及网页演示。"
+ },
+ "weekdayNames": [
+  "星期一",
+  "星期二",
+  "星期三",
+  "星期四",
+  "星期五",
+  "星期六",
+  "星期日"
+ ],
+ "timeSlots": [
+  {
+   "slot": 1,
+   "label": "第1节"
+  },
+  {
+   "slot": 2,
+   "label": "第2节"
+  },
+  {
+   "slot": 3,
+   "label": "第3节"
+  },
+  {
+   "slot": 4,
+   "label": "第4节"
+  },
+  {
+   "slot": 5,
+   "label": "第5节"
+  },
+  {
+   "slot": 6,
+   "label": "第6节"
+  },
+  {
+   "slot": 7,
+   "label": "第7节"
+  },
+  {
+   "slot": 8,
+   "label": "第8节"
+  },
+  {
+   "slot": 9,
+   "label": "第9节"
+  },
+  {
+   "slot": 10,
+   "label": "第10节"
+  },
+  {
+   "slot": 11,
+   "label": "第11节"
+  },
+  {
+   "slot": 12,
+   "label": "第12节"
+  }
+ ],
+ "timePairs": [
+  {
+   "label": "1-2节",
+   "time12h": "8:20-10:00",
+   "time24h": "8:20-10:00"
+  },
+  {
+   "label": "3-4节",
+   "time12h": "10:20-12:00",
+   "time24h": "10:20-12:00"
+  },
+  {
+   "label": "5-6节",
+   "time12h": "1:20-3:00",
+   "time24h": "13:20-15:00"
+  },
+  {
+   "label": "7-8节",
+   "time12h": "3:20-5:00",
+   "time24h": "15:20-17:00"
+  },
+  {
+   "label": "9-10节",
+   "time12h": "6:00-7:30",
+   "time24h": "18:00-19:30"
+  }
+ ],
+ "entries": [
+  {
+   "day": 0,
+   "name": "星图绘制",
+   "teacher": "示例导师甲",
+   "weeksText": "【1-6,8-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A101",
+   "startSlot": 1,
+   "slotSpan": 2,
+   "raw": "星图绘制\n示例导师甲【1-6,8-18周】\n演示楼A101"
+  },
+  {
+   "day": 0,
+   "name": "云端工坊",
+   "teacher": "示例导师丙",
+   "weeksText": "【1-17(单)周】",
+   "weeks": [
+    1,
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15,
+    17
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A103",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "云端工坊\n示例导师丙【1-17(单)周】\n演示楼A103"
+  },
+  {
+   "day": 0,
+   "name": "古籍整理",
+   "teacher": "示例导师乙",
+   "weeksText": "【2-18(双)周】",
+   "weeks": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A102",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "古籍整理\n示例导师乙【2-18(双)周】\n演示楼A102"
+  },
+  {
+   "day": 0,
+   "name": "创意写作",
+   "teacher": "示例导师壬",
+   "weeksText": "【3,8,13周】",
+   "weeks": [
+    3,
+    8,
+    13
+   ],
+   "weeksUnparsed": null,
+   "room": "",
+   "startSlot": 7,
+   "slotSpan": 2,
+   "raw": "创意写作\n示例导师壬【3,8,13周】"
+  },
+  {
+   "day": 1,
+   "name": "星象实验",
+   "teacher": "示例导师己",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B203",
+   "startSlot": 1,
+   "slotSpan": 2,
+   "raw": "星象实验\n示例导师己【1-18周】\n演示楼B203"
+  },
+  {
+   "day": 1,
+   "name": "绘画基础",
+   "teacher": "示例导师辛",
+   "weeksText": "【1-12周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C302",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "绘画基础\n示例导师辛【1-12周】\n演示楼C302"
+  },
+  {
+   "day": 1,
+   "name": "观察实践",
+   "teacher": "示例导师丁",
+   "weeksText": "【14周】",
+   "weeks": [
+    14
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B201",
+   "startSlot": 3,
+   "slotSpan": 6,
+   "raw": "观察实践\n示例导师丁【14周】\n演示楼B201"
+  },
+  {
+   "day": 1,
+   "name": "星象实验",
+   "teacher": "示例导师己",
+   "weeksText": "【16周】",
+   "weeks": [
+    16
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B203",
+   "startSlot": 10,
+   "slotSpan": 1,
+   "raw": "星象实验\n示例导师己【16周】\n演示楼B203"
+  },
+  {
+   "day": 2,
+   "name": "逻辑训练",
+   "teacher": "示例导师戊",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B202",
+   "startSlot": 1,
+   "slotSpan": 2,
+   "raw": "逻辑训练\n示例导师戊【1-18周】\n演示楼B202"
+  },
+  {
+   "day": 2,
+   "name": "数字档案",
+   "teacher": "示例导师癸",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C303",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "数字档案\n示例导师癸【1-18周】\n演示楼C303"
+  },
+  {
+   "day": 2,
+   "name": "星图绘制",
+   "teacher": "示例导师甲",
+   "weeksText": "【1-6,8-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A101",
+   "startSlot": 5,
+   "slotSpan": 2,
+   "raw": "星图绘制\n示例导师甲【1-6,8-18周】\n演示楼A101"
+  },
+  {
+   "day": 2,
+   "name": "语言研习",
+   "teacher": "示例导师庚",
+   "weeksText": "【16周】",
+   "weeks": [
+    16
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C301",
+   "startSlot": 7,
+   "slotSpan": 3,
+   "raw": "语言研习\n示例导师庚【16周】\n演示楼C301"
+  },
+  {
+   "day": 3,
+   "name": "观察实践",
+   "teacher": "示例导师丁",
+   "weeksText": "【14周】",
+   "weeks": [
+    14
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B201",
+   "startSlot": 1,
+   "slotSpan": 4,
+   "raw": "观察实践\n示例导师丁【14周】\n演示楼B201"
+  },
+  {
+   "day": 3,
+   "name": "语言研习",
+   "teacher": "示例导师庚",
+   "weeksText": "【1-10周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C301",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "语言研习\n示例导师庚【1-10周】\n演示楼C301"
+  },
+  {
+   "day": 3,
+   "name": "星象实验",
+   "teacher": "示例导师己",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B203",
+   "startSlot": 5,
+   "slotSpan": 2,
+   "raw": "星象实验\n示例导师己【1-18周】\n演示楼B203"
+  },
+  {
+   "day": 3,
+   "name": "绘画基础",
+   "teacher": "示例导师辛",
+   "weeksText": "【3,9,12周】",
+   "weeks": [
+    3,
+    9,
+    12
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C302",
+   "startSlot": 8,
+   "slotSpan": 2,
+   "raw": "绘画基础\n示例导师辛【3,9,12周】\n演示楼C302"
+  },
+  {
+   "day": 4,
+   "name": "逻辑训练",
+   "teacher": "示例导师戊",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼B202",
+   "startSlot": 1,
+   "slotSpan": 2,
+   "raw": "逻辑训练\n示例导师戊【1-18周】\n演示楼B202"
+  },
+  {
+   "day": 4,
+   "name": "语言研习",
+   "teacher": "示例导师庚",
+   "weeksText": "【1-10周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C301",
+   "startSlot": 3,
+   "slotSpan": 2,
+   "raw": "语言研习\n示例导师庚【1-10周】\n演示楼C301"
+  },
+  {
+   "day": 4,
+   "name": "数字档案",
+   "teacher": "示例导师癸",
+   "weeksText": "【1-18周】",
+   "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼C303",
+   "startSlot": 5,
+   "slotSpan": 2,
+   "raw": "数字档案\n示例导师癸【1-18周】\n演示楼C303"
+  },
+  {
+   "day": 4,
+   "name": "云端工坊",
+   "teacher": "示例导师丙",
+   "weeksText": "【1-17(单)周】",
+   "weeks": [
+    1,
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15,
+    17
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A103",
+   "startSlot": 7,
+   "slotSpan": 2,
+   "raw": "云端工坊\n示例导师丙【1-17(单)周】\n演示楼A103"
+  },
+  {
+   "day": 4,
+   "name": "古籍整理",
+   "teacher": "示例导师乙",
+   "weeksText": "【2-18(双)周】",
+   "weeks": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+   ],
+   "weeksUnparsed": null,
+   "room": "演示楼A102",
+   "startSlot": 7,
+   "slotSpan": 2,
+   "raw": "古籍整理\n示例导师乙【2-18(双)周】\n演示楼A102"
+  }
+ ]
+}
