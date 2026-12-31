@@ -88,7 +88,7 @@ internal class MoyuStats(private val plan: DailyPlan) {
         val start = firstBell?.let { date.atTime(it) }
         val end = lastBell?.let { date.atTime(it) }
         if (!partial && start != null && end != null) {
-            var cursor = start
+            var cursor: LocalDateTime = requireNotNull(start)
             for (span in busy) {
                 if (span.start > cursor) free += Span(cursor, minOf(span.start, end))
                 cursor = maxOf(cursor, span.end)
