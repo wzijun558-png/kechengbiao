@@ -5,6 +5,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.text.InputFilter
+import android.text.InputType
 import androidx.fragment.app.Fragment
 import com.coursetable.app.MainActivity
 import com.coursetable.app.R
@@ -62,6 +66,7 @@ class WeekFragment : Fragment() {
                     .onFailure { Toast.makeText(requireContext(), it.message ?: "无法选中课程", Toast.LENGTH_SHORT).show() }
             }
         }
+        grid.onEmptyDoubleTap = { date, slot -> openAdd(date, slot) }
         grid.onSlotClick = { date, slot, course ->
             val selected = selection
             if (selected == null) false
@@ -100,10 +105,11 @@ class WeekFragment : Fragment() {
             sourceSchedule = null
             refreshData()
         }
+        v.findViewById<View>(R.id.btnDeleteCourse).setOnClickListener { deleteSelection() }
         v.findViewById<View>(R.id.btnUndoMove).setOnClickListener {
             val act = activity as? MainActivity ?: return@setOnClickListener
             MaterialAlertDialogBuilder(requireContext()).setTitle("撤销上次调课？")
-                .setMessage("恢复上一次移动或交换前的课表。")
+                .setMessage("恢复上一次移动、交换、删除或添加前的课表。")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("撤销") { _, _ ->
                     if (act.undoScheduleEdit()) { selection = null; sourceSchedule = null; refreshData() }
@@ -111,6 +117,104 @@ class WeekFragment : Fragment() {
         }
         refreshData()
         return v
+    }
+
+    private fun deleteSelection() {
+        val act = activity as? MainActivity ?: return
+        val s = sched ?: return
+        val selected = selection ?: return
+        val date = TermCalendar(s.week1Monday, s.weekCount).dateOf(selected.week, selected.entry.day)
+        runCatching { CourseMovePlanner.delete(s, selected) }.onSuccess { updated ->
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("删除本次课时？")
+                .setMessage(courseDisplayName(selected.entry) + "\n" + date +
+                    " · 第" + selected.start + "-" + selected.end + "节\n仅删除选中的课时，其他周和未选课时保留。可撤销。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("删除") { _, _ ->
+                    if (act.applyScheduleEdit(s, updated, date, date)) {
+                        selection = null; sourceSchedule = null; refreshData()
+                    }
+                }.show()
+        }.onFailure { showEditError(it) }
+    }
+
+    private fun showEditError(error: Throwable) =
+        Toast.makeText(requireContext(), error.message ?: "无法修改课表", Toast.LENGTH_LONG).show()
+
+    private fun openAdd(date: LocalDate, slot: Int) {
+        val act = activity as? MainActivity ?: return
+        val s = sched ?: return
+        val week = cal?.weekOf(date) ?: return
+        val day = TermCalendar.indexOfDay(date.dayOfWeek)
+        val spans = CourseMovePlanner.availableSpans(s, week, day, slot)
+        if (spans.isEmpty()) {
+            Toast.makeText(requireContext(), "此处已有课程，请选择空白小节。", Toast.LENGTH_SHORT).show()
+            return
+        }
+        selection = null
+        sourceSchedule = null
+        refreshData()
+
+        fun chooseDuration(name: String, build: (Int) -> Schedule) {
+            val labels = spans.map { span ->
+                if (span == 1) "添加1课时（第${slot}节）" else "添加2课时（第${slot}-${slot + 1}节）"
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(name + " · " + date)
+                .setItems(labels.toTypedArray()) { _, index ->
+                    runCatching { build(spans[index]) }.onSuccess { updated ->
+                        if (act.applyScheduleEdit(s, updated, act.store.selectedDate, date)) refreshData()
+                    }.onFailure { showEditError(it) }
+                }
+                .setNegativeButton("取消", null).show()
+        }
+
+        val options = if (s.courseCatalog.isEmpty()) arrayOf("自定义活动")
+            else arrayOf("添加本学期课程", "自定义活动")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("添加 · " + date + " 第" + slot + "节")
+            .setItems(options) { _, which ->
+                if (s.courseCatalog.isNotEmpty() && which == 0) {
+                    val catalog = s.courseCatalog.sortedWith(compareBy({ it.name }, { it.teacher }, { it.room }))
+                    val labels = catalog.map { course ->
+                        listOf(course.name, course.teacher, course.room).filter { it.isNotBlank() }.joinToString(" · ")
+                    }
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("选择本学期课程")
+                        .setItems(labels.toTypedArray()) { _, i ->
+                            val course = catalog[i]
+                            chooseDuration(course.name) { span -> CourseMovePlanner.addCourse(s, week, day, slot, span, course) }
+                        }
+                        .setNegativeButton("取消", null).show()
+                } else {
+                    val context = requireContext()
+                    val fields = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        val pad = (24 * resources.displayMetrics.density).toInt()
+                        setPadding(pad, 0, pad, 0)
+                    }
+                    val name = EditText(context).apply {
+                        hint = "活动名称（必填）"
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        setSingleLine(true); filters = arrayOf(InputFilter.LengthFilter(80))
+                    }
+                    val place = EditText(context).apply {
+                        hint = "地点（选填）"
+                        inputType = InputType.TYPE_CLASS_TEXT
+                        setSingleLine(true); filters = arrayOf(InputFilter.LengthFilter(80))
+                    }
+                    fields.addView(name); fields.addView(place)
+                    val dialog = MaterialAlertDialogBuilder(context).setTitle("自定义活动")
+                        .setView(fields).setNegativeButton("取消", null).setPositiveButton("下一步", null).show()
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                        val title = name.text.toString().trim()
+                        if (title.isEmpty()) { name.error = "请输入活动名称"; return@setOnClickListener }
+                        val location = place.text.toString().trim()
+                        dialog.dismiss()
+                        chooseDuration(title) { span -> CourseMovePlanner.addActivity(s, week, day, slot, span, title, location) }
+                    }
+                }
+            }.setNegativeButton("取消", null).show()
     }
 
     override fun onResume() {
@@ -151,11 +255,12 @@ class WeekFragment : Fragment() {
         empty.visibility = View.GONE
         val selected = selection
         v.findViewById<View>(R.id.btnCancelMove).visibility = if (selected == null) View.GONE else View.VISIBLE
+        v.findViewById<View>(R.id.btnDeleteCourse).visibility = if (selected == null) View.GONE else View.VISIBLE
         v.findViewById<View>(R.id.btnUndoMove).visibility = if (act.store.canUndoMove()) View.VISIBLE else View.GONE
         v.findViewById<TextView>(R.id.moveHint).text = if (selected == null)
-            "双击课程可调课（每次最多两课时）"
+            "双击课程可调课或删除；双击空白可添加"
         else "已选：" + courseDisplayName(selected.entry) + " · 第" + selected.week + "周第" + selected.start +
-            "-" + selected.end + "节。点目标位置，可翻周。"
+            "-" + selected.end + "节。点目标可移动/交换，或删除。"
         grid.showMoveSelection(selected)
 
         val calendar = TermCalendar(schedule.week1Monday, schedule.weekCount)

@@ -32,9 +32,13 @@ object ScheduleCodec {
             jo.put("startSlot", e.startSlot)
             jo.put("slotSpan", e.slotSpan)
             jo.put("raw", e.raw)
+            jo.put("isCustomActivity", e.isCustomActivity)
             arr.put(jo)
         }
         o.put("entries", arr)
+        o.put("courseCatalog", JSONArray(s.courseCatalog.map {
+            JSONObject().put("name", it.name).put("teacher", it.teacher).put("room", it.room)
+        }))
         return o
     }
 
@@ -71,7 +75,8 @@ object ScheduleCodec {
                     room = jo.optString("room", ""),
                     startSlot = jo.optInt("startSlot", 1),
                     slotSpan = jo.optInt("slotSpan", 1),
-                    raw = jo.optString("raw", "")
+                    raw = jo.optString("raw", ""),
+                    isCustomActivity = jo.optBoolean("isCustomActivity", false)
                 )
             )
         }
@@ -81,7 +86,13 @@ object ScheduleCodec {
                 TimePair(p.getString("label"), p.getString("start"), p.getString("end"), p.getString("start") + "-" + p.getString("end"))
             }
         } ?: DEFAULT_TIME_PAIRS
-        return Schedule(titleLines, week1, weekCount, comment, wdNames, entries, pairs)
+        val catalog = o.optJSONArray("courseCatalog")?.let { a ->
+            (0 until a.length()).map { i ->
+                val c = a.getJSONObject(i)
+                CourseTemplate(c.optString("name"), c.optString("teacher"), c.optString("room"))
+            }.filter { it.name.isNotBlank() }.distinct()
+        } ?: CourseTemplate.fromEntries(entries)
+        return Schedule(titleLines, week1, weekCount, comment, wdNames, entries, pairs, catalog)
     }
 
     /** 标准示例/导出 JSON 兼容导入：文件可能直接用我们生成的 canonical 结构。 */

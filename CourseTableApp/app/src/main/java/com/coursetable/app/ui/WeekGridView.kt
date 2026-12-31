@@ -31,6 +31,7 @@ class WeekGridView @JvmOverloads constructor(
 
     var onDayClick: ((LocalDate) -> Unit)? = null
     var onCourseClick: ((LocalDate, CourseEntry) -> Unit)? = null
+    var onEmptyDoubleTap: ((LocalDate, Int) -> Unit)? = null
     var onCourseDoubleTap: ((LocalDate, CourseEntry, Int) -> Unit)? = null
     var onSlotClick: ((LocalDate, Int, CourseEntry?) -> Boolean)? = null
     var onNestClick: (() -> Unit)? = null
@@ -273,7 +274,7 @@ class WeekGridView @JvmOverloads constructor(
         val innerLeft = x0 + dp(5f)
         val w = (x1 - innerLeft - dp(2f)).coerceAtLeast(dp(8f))
         val name = courseDisplayName(e).ifEmpty { (e.raw.lines().firstOrNull() ?: "").trim() }
-        val teacherLine = e.teacher.trim()
+        val teacherLine = if (e.isCustomActivity) "自定义活动" else e.teacher.trim()
         val roomLine = e.room.trim()
         val subCount = (if (teacherLine.isNotEmpty()) 1 else 0) + (if (roomLine.isNotEmpty()) 1 else 0)
 
@@ -386,12 +387,11 @@ class WeekGridView @JvmOverloads constructor(
         }
         override fun onDoubleTap(e: MotionEvent): Boolean {
             val hit = hitAt(e.x, e.y) ?: return false
-            if (hit.slot != null && hit.course != null) {
-                performClick()
-                onCourseDoubleTap?.invoke(hit.date, hit.course, hit.slot)
-                return true
-            }
-            return false
+            val slot = hit.slot ?: return false
+            performClick()
+            if (hit.course != null) onCourseDoubleTap?.invoke(hit.date, hit.course, slot)
+            else onEmptyDoubleTap?.invoke(hit.date, slot)
+            return true
         }
     })
 

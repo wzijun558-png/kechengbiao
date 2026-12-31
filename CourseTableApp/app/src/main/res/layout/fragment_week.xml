@@ -80,7 +80,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="双击课程可调课（每次最多两课时）"
+                android:text="双击课程可调课或删除；双击空白可添加"
                 android:textColor="?attr/colorOnPrimaryContainer"
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
@@ -88,7 +88,14 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="取消选择"
+                android:text="取消"
+                android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteCourse"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="删除"
                 android:visibility="gone" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUndoMove"

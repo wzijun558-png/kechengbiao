@@ -110,4 +110,74 @@ class CourseMovePlannerTest {
             assertEquals(4,p.updated.entriesOn(week,0).sumOf { it.slotSpan })
         }
     }
+    @Test fun deleteSelectedPeriodsPreservesOtherWeeksAndRemainders() {
+        val a = course("甲",span=4)
+        val s = schedule(a)
+        val edited = CourseMovePlanner.delete(s, CourseMovePlanner.select(1,a,2))
+        assertEquals(setOf(1,4),slots(edited,1,0,"甲"))
+        assertEquals(setOf(1,2,3,4),slots(edited,3,0,"甲"))
+        assertEquals(s.courseCatalog,edited.courseCatalog)
+        assertEquals(edited,ScheduleCodec.fromJson(ScheduleCodec.toJson(edited)))
+    }
+
+    @Test fun lastOccurrenceCanBeDeletedAndReaddedFromPersistedCatalog() {
+        val a = course("甲",span=1,weeks=setOf(1))
+        val s = schedule(a)
+        val gone = CourseMovePlanner.delete(s,CourseMovePlanner.select(1,a,1))
+        assertTrue(gone.entries.isEmpty())
+        val loaded = ScheduleCodec.fromJson(ScheduleCodec.toJson(gone))
+        val added = CourseMovePlanner.addCourse(loaded,4,6,10,1,loaded.courseCatalog.single())
+        val e = added.entries.single()
+        assertEquals(a.name,e.name)
+        assertEquals(a.teacher,e.teacher)
+        assertEquals(a.room,e.room)
+        assertTrue(e.activeOn(4,6))
+        assertFalse(e.activeOnWeek(1))
+        assertEquals(setOf(10),slots(added,4,6,"甲"))
+    }
+
+    @Test fun addRejectsOverlapInvalidDatesAndOutOfBounds() {
+        val a = course("甲",slot=4,span=1,weeks=setOf(1))
+        val s = schedule(a)
+        assertEquals(listOf(1), CourseMovePlanner.availableSpans(s,1,0,3))
+        assertEquals(emptyList<Int>(), CourseMovePlanner.availableSpans(s,1,0,4))
+        assertEquals(listOf(1),CourseMovePlanner.availableSpans(s,1,0,10))
+        assertEquals(listOf(1,2),CourseMovePlanner.availableSpans(s,2,0,3))
+        for ((week,day,slot) in listOf(Triple(1,0,3),Triple(1,0,10),Triple(0,0,1),Triple(1,7,1))) {
+            assertThrows(CourseMovePlanner.Conflict::class.java) {
+                CourseMovePlanner.addCourse(s,week,day,slot,2,s.courseCatalog.single())
+            }
+        }
+        assertThrows(CourseMovePlanner.Conflict::class.java) {
+            CourseMovePlanner.addActivity(s,2,0,1,1,"  ")
+        }
+        assertEquals(listOf(a),s.entries)
+    }
+
+    @Test fun activityPersistsOnlyOnSelectedWeekAndIsNotCourseTemplate() {
+        val s = schedule(course("甲"))
+        val added = CourseMovePlanner.addActivity(s,2,2,5,2,"  自习  ","图书馆")
+        val reloaded = ScheduleCodec.fromJson(ScheduleCodec.toJson(added))
+        val activity = reloaded.entriesOn(2,2).single()
+        assertEquals("自习",activity.name)
+        assertEquals("图书馆",activity.room)
+        assertTrue(activity.isCustomActivity)
+        assertEquals(s.courseCatalog,reloaded.courseCatalog)
+        assertTrue(reloaded.entriesOn(1,2).isEmpty())
+        val moved = CourseMovePlanner.plan(reloaded,CourseMovePlanner.select(2,activity,5),3,4,7).updated
+        assertTrue(moved.entriesOn(3,4).single().isCustomActivity)
+    }
+
+    @Test fun legacyScheduleCatalogIsInferredAndChangesReachCalendarAndReminders() {
+        val s = schedule(course("甲",weeks=setOf(1)))
+        val legacy = ScheduleCodec.toJsonObject(s).apply { remove("courseCatalog") }
+        val old = ScheduleCodec.fromJsonObject(legacy)
+        assertEquals(s.courseCatalog,old.courseCatalog)
+        val removed = CourseMovePlanner.delete(old,CourseMovePlanner.select(1,old.entries.single(),1))
+        assertTrue(CalendarOccurrencePlanner.plan(removed).none())
+        assertTrue(ReminderPlanner.classAlerts(removed,start.atTime(0,0),10).isEmpty())
+        val added = CourseMovePlanner.addCourse(removed,1,1,3,2,old.courseCatalog.single())
+        assertEquals(start.plusDays(1).atTime(10,20),CalendarOccurrencePlanner.plan(added).single().start)
+        assertEquals(start.plusDays(1).atTime(10,10),ReminderPlanner.classAlerts(added,start.plusDays(1).atTime(0,0),10).single().fireAt)
+    }
 }

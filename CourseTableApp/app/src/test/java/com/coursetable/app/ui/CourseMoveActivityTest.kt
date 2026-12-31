@@ -4,6 +4,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import androidx.appcompat.app.AlertDialog
+import org.robolectric.shadows.ShadowDialog
 import com.coursetable.app.MainActivity
 import com.coursetable.app.R
 import com.coursetable.app.data.Store
@@ -76,5 +78,108 @@ class CourseMoveActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
         assertEquals(1,doubleSlot)
         assertEquals(0,singles)
+    }
+    @Test fun doubleTapEmptyCellOpensAddWithoutOpeningDay() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val view = WeekGridView(ctx)
+        val density = ctx.resources.displayMetrics.density
+        view.configure(schedule(),start,1,start,start,false,false)
+        val width = (360*density).toInt()
+        view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+        view.layout(0,0,width,view.measuredHeight)
+        var result: Pair<LocalDate,Int>? = null
+        var singles = 0
+        view.onEmptyDoubleTap = { date,slot -> result = date to slot }
+        view.onDayClick = { singles++ }
+        val x = 100*density
+        val y = (WeekMetrics.HEADER_H + 15)*density
+        val now = SystemClock.uptimeMillis()
+        fun event(down: Long, at: Long, action: Int) {
+            val e = MotionEvent.obtain(down,at,action,x,y,0)
+            view.onTouchEvent(e); e.recycle()
+        }
+        event(now,now,MotionEvent.ACTION_DOWN)
+        event(now,now+30,MotionEvent.ACTION_UP)
+        event(now+120,now+120,MotionEvent.ACTION_DOWN)
+        event(now+120,now+150,MotionEvent.ACTION_UP)
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        assertEquals(start.plusDays(1) to 1,result)
+        assertEquals(0,singles)
+    }
+
+    @Test fun weekDeleteAndAddCourseDialogsPersistAndUndo() {
+        val s = schedule()
+        val store = Store(RuntimeEnvironment.getApplication())
+        store.saveSchedule(s,"test")
+        store.selectedDate = start
+        store.notifyEnabled = false
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val a = ctrl.get()
+        val grid = a.findViewById<WeekGridView>(R.id.weekGrid)
+        grid.onCourseDoubleTap!!.invoke(start,course,1)
+        val delete = a.findViewById<View>(R.id.btnDeleteCourse)
+        assertEquals(View.VISIBLE,delete.visibility)
+        delete.performClick()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(a.currentSchedule()!!.entriesOn(1,0).isEmpty())
+        assertEquals(1,a.currentSchedule()!!.entriesOn(3,0).size)
+        assertTrue(a.undoScheduleEdit())
+        assertEquals(s,a.currentSchedule())
+        grid.onEmptyDoubleTap!!.invoke(start.plusDays(1),3)
+        fun choose(index: Int) {
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            val list = dialog.listView!!
+            list.performItemClick(list.adapter.getView(index,null,list),index,list.adapter.getItemId(index))
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+        choose(0); choose(0); choose(1)
+        assertEquals(2,a.currentSchedule()!!.entriesOn(1,1).single().slotSpan)
+        assertTrue(a.undoScheduleEdit())
+        assertEquals(s,a.currentSchedule())
+        ctrl.pause().stop().destroy()
+    }
+    @Test fun customActivityDialogRequiresNameAndSupportsOnePeriodAtBoundary() {
+        val s = schedule()
+        val store = Store(RuntimeEnvironment.getApplication())
+        store.saveSchedule(s,"test")
+        store.selectedDate = start
+        store.notifyEnabled = false
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val a = ctrl.get()
+        val grid = a.findViewById<WeekGridView>(R.id.weekGrid)
+        grid.onEmptyDoubleTap!!.invoke(start.plusDays(2),10)
+        fun choose(index: Int) {
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            val list = dialog.listView!!
+            list.performItemClick(list.adapter.getView(index,null,list),index,list.adapter.getItemId(index))
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+        choose(1)
+        val form = ShadowDialog.getLatestDialog() as AlertDialog
+        fun inputs(v: View): List<android.widget.EditText> = when (v) {
+            is android.widget.EditText -> listOf(v)
+            is android.view.ViewGroup -> (0 until v.childCount).flatMap { inputs(v.getChildAt(it)) }
+            else -> emptyList()
+        }
+        val fields = inputs(form.window!!.decorView)
+        assertEquals(2,fields.size)
+        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertNotNull(fields[0].error)
+        fields[0].setText("自习")
+        fields[1].setText("图书馆")
+        form.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1,(ShadowDialog.getLatestDialog() as AlertDialog).listView!!.adapter.count)
+        choose(0)
+        val e = a.currentSchedule()!!.entriesOn(1,2).single()
+        assertTrue(e.isCustomActivity)
+        assertEquals("自习",e.name)
+        assertEquals("图书馆",e.room)
+        assertEquals(1,e.slotSpan)
+        assertTrue(a.undoScheduleEdit())
+        assertEquals(s,a.currentSchedule())
+        ctrl.pause().stop().destroy()
     }
 }

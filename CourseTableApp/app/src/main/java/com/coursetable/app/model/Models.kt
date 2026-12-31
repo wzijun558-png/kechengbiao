@@ -38,7 +38,9 @@ data class CourseEntry(
     val startSlot: Int,
     val slotSpan: Int,
     /** 源格完整多行文本，保证"详尽呈现"。 */
-    val raw: String
+    val raw: String,
+    /** 手动新增的活动，不属于学期课程候选清单。 */
+    val isCustomActivity: Boolean = false
 ) {
     fun endSlot(): Int = startSlot + slotSpan - 1
 
@@ -53,6 +55,14 @@ data class CourseEntry(
     fun activeOn(week: Int, day: Int): Boolean = this.day == day && activeOnWeek(week)
 }
 
+data class CourseTemplate(val name: String, val teacher: String, val room: String) {
+    companion object {
+        fun fromEntries(entries: List<CourseEntry>): List<CourseTemplate> =
+            entries.filter { !it.isCustomActivity && it.name.isNotBlank() }
+                .map { CourseTemplate(it.name, it.teacher, it.room) }.distinct()
+    }
+}
+
 /** 一份完整课表（一次导入的内容）。 */
 data class Schedule(
     /** 表头上方的标题行（含学期/姓名等信息，原样保留）。 */
@@ -62,7 +72,9 @@ data class Schedule(
     val comment: String,
     val weekdayNames: List<String>,
     val entries: List<CourseEntry>,
-    val timePairs: List<TimePair> = DEFAULT_TIME_PAIRS
+    val timePairs: List<TimePair> = DEFAULT_TIME_PAIRS,
+    /** 保留原学期课程，即使最后一次排课被删除也能重新添加。 */
+    val courseCatalog: List<CourseTemplate> = CourseTemplate.fromEntries(entries)
 ) {
     val termLabel: String
         get() = titleLines.firstOrNull { it.contains("学期") || it.contains("课表") } ?: "课程表"
@@ -100,6 +112,7 @@ fun courseDisplayName(e: CourseEntry): String =
 
 fun courseSubtitle(e: CourseEntry): String =
     buildString {
-        if (e.teacher.isNotBlank()) append(e.teacher.trim())
+        if (e.isCustomActivity) append("自定义活动")
+        else if (e.teacher.isNotBlank()) append(e.teacher.trim())
         if (e.room.isNotBlank()) { if (isNotEmpty()) append(" · "); append(e.room.trim()) }
     }
