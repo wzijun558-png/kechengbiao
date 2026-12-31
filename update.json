@@ -1,10 +1,10 @@
 {
-  "versionCode": 15,
-  "versionName": "2.3",
-  "note": "2.3 正式版：扩展主题与插画资源，完善分类、鉴赏及小屏布局，保留原有课表数据和功能。",
-  "apkUrl": "https://github.com/wzijun558-png/kechengbiao/releases/download/v2.3/course-table-2.3.apk",
+  "versionCode": 18,
+  "versionName": "2.6",
+  "note": "2.6 正式版：新增摸鱼中心与课程编辑优化、每日主题随机换装和双姿势 Q 版插画；沿用原签名，保留已有课表及设置。",
+  "apkUrl": "https://github.com/wzijun558-png/kechengbiao/releases/download/v2.6/course-table-2.6.apk",
   "mirrors": [],
-  "size": 28964073,
-  "md5": "fce7666441c97e0ee42eb79f755b6303",
-  "sha256": "5e9c80802b18e950107464634abb33cf55494d968e481dba166325f9022452dc"
+  "size": 50046697,
+  "md5": "3bb15b88dac922d375af1088f369a366",
+  "sha256": "e12c048a53727cf18af488617e344894047a30c6946d20319a4abefc64deeeb6"
 }
