@@ -84,7 +84,8 @@ enum class JilongLook(
 
     companion object {
         fun of(outfit: JilongOutfit): JilongLook = values().first { it.outfit == outfit }
-        fun active(store: Store): JilongLook? = if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) of(store.jilongOutfit) else null
+        fun active(store: Store): JilongLook? = if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme))
+            of(store.sessionOutfit ?: store.jilongOutfit) else null
         fun active(context: Context): JilongLook? = active(Store(context))
     }
 }

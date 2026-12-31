@@ -93,6 +93,11 @@ class JilongUnifiedArtworkTest {
             assertNotEquals("missing wide theme banner for "+outfit.name,0,expandedId)
             assertEquals(expandedId,header.displayedResource)
             assertEquals(expandedId,preview.displayedResource)
+            val focus = requireNotNull(AlternateFraming.windowFor(outfit,1440,480))
+            assertTrue(Rect(0,0,1440,480).contains(focus))
+            assertEquals(3 * focus.height(), focus.width())
+            assertTrue(focus.height() in 200..270)
+            assertTrue(header.focusedAlternate && preview.focusedAlternate)
             assertEquals(header.artworkRect(),preview.artworkRect())
             assertEquals(originalRect,header.artworkRect())
             assertEquals(originalRatio,header.drawable.intrinsicWidth.toFloat()/header.drawable.intrinsicHeight,.001f)
@@ -170,6 +175,14 @@ class JilongUnifiedArtworkTest {
         assertEquals(JilongArtSource.ALTERNATE,settings.displayedSource)
         assertEquals(JilongLook.SCHOLAR.themeAlternateBanner(act),header.displayedResource)
         assertEquals(header.displayedResource,settings.displayedResource)
+        assertTrue(header.focusedAlternate && settings.focusedAlternate)
+        val framing = dialog.findViewById<Button>(R.id.wardrobeFraming)!!
+        val preview = dialog.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!
+        assertTrue(framing.performClick())
+        assertFalse(header.focusedAlternate || settings.focusedAlternate || preview.focusedAlternate)
+        assertTrue(store.jilongPanorama(JilongOutfit.SCHOLAR))
+        assertFalse(store.jilongPanorama(JilongOutfit.OFFICE))
+        assertEquals("切近景", framing.text.toString())
         assertSame(beforeQ,q.drawable);assertSame(beforeScene,scene.drawable)
         assertTrue(dialog.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.performClick())
         val full = ShadowDialog.getLatestDialog()
@@ -182,6 +195,7 @@ class JilongUnifiedArtworkTest {
         dialog.dismiss();ctrl.pause().stop().destroy()
         val next=Robolectric.buildActivity(MainActivity::class.java).setup()
         assertEquals(JilongArtSource.ALTERNATE,next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
+        assertFalse(next.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).focusedAlternate)
         next.pause().stop().destroy()
         assertTrue(store.jilongAlternate(JilongOutfit.SCHOLAR))
     }
@@ -276,7 +290,7 @@ class JilongUnifiedArtworkTest {
         val act = ctrl.get()
         authorizeForTest(act, JilongOutfit.SCHOLAR)
         val manager = ShadowDialog.getLatestDialog() as AlertDialog
-        manager.listView.performItemClick(manager.listView.getChildAt(4), 4, 4L)
+        assertTrue(manager.findViewById<Button>(R.id.localBatch)!!.performClick())
         val choice = ShadowDialog.getLatestDialog() as AlertDialog
         assertNotSame(manager, choice)
         assertTrue(choice.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
@@ -284,7 +298,20 @@ class JilongUnifiedArtworkTest {
         assertEquals("全部替换", choice.getButton(AlertDialog.BUTTON_NEUTRAL).text.toString())
         ctrl.pause()
         assertFalse(choice.isShowing)
+        assertFalse(manager.isShowing)
         ctrl.stop().destroy()
+    }
+
+    private fun awaitPreview(manager: AlertDialog): JilongThemeArtView {
+        val preview = manager.findViewById<JilongThemeArtView>(R.id.localPreview)!!
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (!manager.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled && System.nanoTime() < deadline) {
+            Thread.sleep(10)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        assertTrue(manager.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled)
+        assertEquals(JilongArtSource.LOCAL,preview.displayedSource)
+        return preview
     }
 
     private fun authorizeForTest(act: MainActivity, outfit: JilongOutfit) {
@@ -309,7 +336,9 @@ class JilongUnifiedArtworkTest {
         val manager=ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(act.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
         assertTrue(manager.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
-        manager.listView.performItemClick(manager.listView.getChildAt(0),0,0L)
+        awaitPreview(manager)
+        assertEquals(JilongArtSource.ALTERNATE,header.displayedSource)
+        manager.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         assertEquals(JilongArtSource.LOCAL,header.displayedSource)
         assertEquals(JilongArtSource.LOCAL,settings.displayedSource)
         act.showSelectedJilongArt(JilongOutfit.SCHOLAR)
@@ -318,7 +347,7 @@ class JilongUnifiedArtworkTest {
         viewer.dismiss()
         act.showJilongWardrobe()
         val wardrobe=ShadowDialog.getLatestDialog() as AlertDialog
-        assertEquals(JilongArtSource.LOCAL,wardrobe.findViewById<JilongThemeArtView>(R.id.wardrobePreview)!!.displayedSource)
+        assertEquals(JilongArtSource.LOCAL,awaitPreview(wardrobe).displayedSource)
         assertTrue(wardrobe.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
         ctrl.pause()
         assertFalse(wardrobe.isShowing)
@@ -340,7 +369,12 @@ class JilongUnifiedArtworkTest {
         assertFalse(keyguard.isDeviceSecure)
         act.showJilongWardrobe()
         val wardrobe=ShadowDialog.getLatestDialog() as AlertDialog
-        wardrobe.findViewById<Button>(R.id.wardrobePrivateButton)!!.performClick()
+        assertNull(wardrobe.findViewById<View>(R.id.localPreview))
+        assertNull(wardrobe.findViewById<View>(R.id.localImport))
+        val star = wardrobe.findViewById<View>(R.id.wardrobeStar)!!
+        star.performClick()
+        assertSame(wardrobe,ShadowDialog.getLatestDialog())
+        assertTrue(star.performLongClick())
         val blocked=ShadowDialog.getLatestDialog() as AlertDialog
         assertNotSame(wardrobe,blocked)
         assertNull(blocked.listView)
@@ -355,12 +389,14 @@ class JilongUnifiedArtworkTest {
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
         authorizeForTest(act,JilongOutfit.SCHOLAR)
         var manager=ShadowDialog.getLatestDialog() as AlertDialog
-        manager.listView.performItemClick(manager.listView.getChildAt(0),0,0L)
+        assertFalse(manager.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled)
+        assertFalse(manager.findViewById<View>(R.id.localNext)!!.isEnabled)
         assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
         importFixture(JilongOutfit.SCHOLAR)
         authorizeForTest(act,JilongOutfit.SCHOLAR)
         manager=ShadowDialog.getLatestDialog() as AlertDialog
-        manager.listView.performItemClick(manager.listView.getChildAt(2),2,0L)
+        awaitPreview(manager)
+        assertTrue(manager.findViewById<Button>(R.id.localDelete)!!.performClick())
         val confirm=ShadowDialog.getLatestDialog() as AlertDialog
         confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -377,9 +413,10 @@ class JilongUnifiedArtworkTest {
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
         act.showJilongWardrobe()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        val button = dialog.findViewById<View>(R.id.wardrobePrivateButton)!!
+        assertNull(dialog.findViewById<View>(R.id.localPreview))
+        val button = dialog.findViewById<View>(R.id.wardrobeStar)!!
         val list = dialog.findViewById<RadioGroup>(R.id.wardrobeOptions)!!
-        assertTrue(button.visibility==View.VISIBLE)
+        assertTrue(button.visibility==View.VISIBLE && button.isLongClickable)
         assertEquals(31,list.childCount)
         val scroll = dialog.findViewById<android.widget.ScrollView>(R.id.wardrobeScroll)!!
         assertEquals(-2,scroll.layoutParams.height)
@@ -411,6 +448,109 @@ class JilongUnifiedArtworkTest {
         ctrl.pause().stop().destroy()
     }
 
+    @Test fun oneSessionCanApplyDifferentSlotsWithoutOverwritingRegularPreference() {
+        val store = setupStore()
+        val other = JilongOutfit.OFFICE
+        importFixture(JilongOutfit.GOWN)
+        importFixture(other)
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        val header = act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        act.openSettings()
+        act.supportFragmentManager.executePendingTransactions()
+        val settings = act.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork)
+        authorizeForTest(act, JilongOutfit.GOWN)
+        val manager = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(JilongOutfit.GOWN, awaitPreview(manager).displayedOutfit)
+        assertTrue(manager.findViewById<View>(R.id.localNext)!!.performClick())
+        assertEquals(other, awaitPreview(manager).displayedOutfit)
+        assertTrue(manager.findViewById<View>(R.id.localPrevious)!!.performClick())
+        assertTrue(manager.findViewById<View>(R.id.localNext)!!.performClick())
+        assertEquals(other, awaitPreview(manager).displayedOutfit)
+        manager.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertEquals(other, header.displayedOutfit)
+        assertEquals(other, settings.displayedOutfit)
+        assertEquals(JilongArtSource.LOCAL, settings.displayedSource)
+        assertEquals(JilongOutfit.SCHOLAR, store.jilongOutfit)
+        assertNull(store.sessionOutfit)
+        assertEquals(other, act.store.sessionOutfit)
+        assertTrue(act.findViewById<View>(R.id.jilongOrnament).performClick())
+        val again = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(again.findViewById<View>(R.id.localNext)!!.performClick())
+        assertEquals(JilongOutfit.GOWN, awaitPreview(again).displayedOutfit)
+        again.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertEquals(JilongOutfit.GOWN, header.displayedOutfit)
+        assertTrue(header.performLongClick())
+        assertNull(act.store.sessionOutfit)
+        assertEquals(JilongOutfit.SCHOLAR,header.displayedOutfit)
+        assertEquals(JilongArtSource.ORIGINAL,settings.displayedSource)
+        assertEquals(JilongOutfit.SCHOLAR,settings.displayedOutfit)
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun shortcutsAndPrivatePreviewNeverCrossTheLockBoundary() {
+        val store = setupStore()
+        importFixture(JilongOutfit.GOWN)
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        val header = act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        assertTrue(header.performLongClick())
+        assertTrue(header.focusedAlternate)
+        assertTrue(header.performLongClick())
+        assertEquals(JilongArtSource.ORIGINAL,header.displayedSource)
+        authorizeForTest(act, JilongOutfit.GOWN)
+        val picker = ShadowDialog.getLatestDialog() as AlertDialog
+        picker.findViewById<View>(R.id.localChoose)!!.performClick()
+        val chooser = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(31, chooser.listView.count)
+        assertTrue(chooser.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        ctrl.pause()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertFalse(chooser.isShowing || picker.isShowing)
+        assertNull(picker.findViewById<ImageView>(R.id.localPreview)!!.drawable)
+        assertNull(act.store.sessionOutfit)
+        assertFalse(store.jilongAlternate(JilongOutfit.SCHOLAR))
+        ctrl.stop().destroy()
+    }
+
+    @Test fun pickerAndWardrobeFitNarrowScreensUsingSyntheticDataOnly() {
+        setupStore()
+        val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act=ctrl.get()
+        fun capture(dialog: AlertDialog, name: String) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val root=dialog.window!!.decorView
+            layout(root,640)
+            val image=Bitmap.createBitmap(640,root.height,Bitmap.Config.ARGB_8888)
+            image.eraseColor(Color.rgb(235,235,235))
+            root.draw(Canvas(image))
+            val folder=File("build/jilong-previews").apply { mkdirs() }
+            File(folder,name).outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            image.recycle()
+        }
+        act.showJilongWardrobe()
+        val panel=ShadowDialog.getLatestDialog() as AlertDialog
+        assertNull(panel.findViewById<View>(R.id.localChoose))
+        assertFalse(panel.findViewById<View>(R.id.wardrobeFraming)!!.isShown)
+        capture(panel,"wardrobe-controls.png")
+        panel.dismiss()
+        importFixture(JilongOutfit.SCHOLAR)
+        authorizeForTest(act,JilongOutfit.SCHOLAR)
+        val manager=ShadowDialog.getLatestDialog() as AlertDialog
+        val preview=awaitPreview(manager)
+        assertEquals(90,preview.drawable.intrinsicWidth)
+        assertEquals(120,preview.drawable.intrinsicHeight)
+        capture(manager,"slot-controls-neutral.png")
+        assertTrue(manager.findViewById<Button>(R.id.localBatch)!!.width > 0)
+        assertTrue(preview.performClick())
+        val viewer=ShadowDialog.getLatestDialog()
+        assertTrue(viewer.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        ctrl.pause()
+        assertFalse(viewer.isShowing || manager.isShowing)
+        assertNull(preview.drawable)
+        ctrl.stop().destroy()
+    }
+
     @Test fun sideBySideNeutralSourceFixturesUseActualMainActivityRendering() {
         val store=setupStore()
         val date=java.time.LocalDate.of(2027,3,1)
@@ -439,11 +579,11 @@ class JilongUnifiedArtworkTest {
         for((index,source) in listOf(JilongArtSource.ORIGINAL,JilongArtSource.ALTERNATE).withIndex()) {
             store.setJilongAlternate(JilongOutfit.SCHOLAR,source==JilongArtSource.ALTERNATE)
             act.bindJilongArtwork(header,JilongLook.SCHOLAR)
-            val b=if(index==0)fixture(360,120) else Bitmap.createBitmap(360,120,Bitmap.Config.ARGB_8888).apply {
+            val b=if(index==0)fixture(360,120) else Bitmap.createBitmap(1440,480,Bitmap.Config.ARGB_8888).apply {
                 val back=Canvas(this)
                 back.drawColor(Color.rgb(52,73,101))
-                val portrait=fixture(90,120)
-                back.drawBitmap(portrait,240f,0f,null)
+                val portrait=fixture(360,480)
+                back.drawBitmap(portrait,900f,0f,null)
                 portrait.recycle()
             }
             // Substitute abstract geometry only for the source image, not the measured frame/UI;

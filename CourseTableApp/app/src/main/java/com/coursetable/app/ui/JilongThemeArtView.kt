@@ -29,7 +29,7 @@ class JilongThemeArtView @JvmOverloads constructor(
     private var scene: Drawable? = null
     private var baseColor: Int = 0
     private var useSafeArea = false
-    private var localCrop: Rect? = null
+    private var sourceCrop: Rect? = null
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var bound = false
     private val mask = Path()
@@ -41,7 +41,11 @@ class JilongThemeArtView @JvmOverloads constructor(
     internal var displayedResource: Int = 0
         private set
 
-    fun bind(look: JilongLook, source: JilongArtSource, privateImage: android.graphics.Bitmap? = null) {
+    internal val focusedAlternate: Boolean
+        get() = displayedSource == JilongArtSource.ALTERNATE && sourceCrop != null
+
+    fun bind(look: JilongLook, source: JilongArtSource, privateImage: Bitmap? = null,
+             panorama: Boolean = false) {
         val original = context.getDrawable(look.bannerRes) ?: return
         val ratio = original.intrinsicWidth.toFloat() / original.intrinsicHeight.coerceAtLeast(1)
         if (!bound || originalRatio != ratio) {
@@ -51,19 +55,23 @@ class JilongThemeArtView @JvmOverloads constructor(
         bound = true
         scene = context.getDrawable(look.sceneRes)
         baseColor = look.primary
-        localCrop = null
+        sourceCrop = null
         val alternate = if (source == JilongArtSource.ALTERNATE) {
             resolveThemeAlternate(context, look, originalRatio)
         } else null
         when {
             source == JilongArtSource.LOCAL && privateImage != null -> {
                 setImageBitmap(privateImage)
-                localCrop = bannerContent(privateImage, originalRatio)
+                sourceCrop = bannerContent(privateImage, originalRatio)
                 displayedSource = JilongArtSource.LOCAL
                 displayedResource = 0
             }
             alternate != null -> {
                 setImageDrawable(alternate.second)
+                val bitmap = (alternate.second as? BitmapDrawable)?.bitmap
+                if (!panorama && bitmap != null && alternate.first == look.themeAlternateBanner(context)) {
+                    sourceCrop = AlternateFraming.windowFor(look.outfit, bitmap.width, bitmap.height)
+                }
                 displayedSource = JilongArtSource.ALTERNATE
                 displayedResource = alternate.first
             }
@@ -73,12 +81,13 @@ class JilongThemeArtView @JvmOverloads constructor(
                 displayedResource = look.bannerRes
             }
         }
-        val sourceRatio = localCrop?.let { it.width().toFloat() / it.height() }
+        val sourceRatio = sourceCrop?.let { it.width().toFloat() / it.height() }
             ?: (drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight.coerceAtLeast(1))
         // Placement depends on the aspect ratio, never on where the image was loaded from.
         useSafeArea = abs(sourceRatio - originalRatio) > RATIO_TOLERANCE
         displayedOutfit = look.outfit
-        contentDescription = "霁珑 · " + look.outfit.title + " · " + displayedSource.label
+        contentDescription = "霁珑 · " + look.outfit.title + " · " + displayedSource.label +
+            if (focusedAlternate) "近景" else ""
         invalidate()
     }
 
@@ -96,7 +105,7 @@ class JilongThemeArtView @JvmOverloads constructor(
 
     internal fun artworkRect(): RectF {
         val d = drawable ?: return RectF()
-        val src = localCrop
+        val src = sourceCrop
         return fitArtwork(width.toFloat(), height.toFloat(), (src?.width() ?: d.intrinsicWidth).toFloat(),
             (src?.height() ?: d.intrinsicHeight).toFloat(), useSafeArea, originalRatio)
     }
@@ -120,7 +129,7 @@ class JilongThemeArtView @JvmOverloads constructor(
             }
         }
         drawable?.let { image ->
-            val src = localCrop
+            val src = sourceCrop
             if (src != null && image is BitmapDrawable) {
                 canvas.drawBitmap(image.bitmap, src, artworkRect(), bitmapPaint)
             } else {

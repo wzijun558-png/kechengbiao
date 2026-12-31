@@ -55,7 +55,7 @@
                 android:layout_weight="1"
                 android:text="异画" />
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/wardrobePrivateButton"
+                android:id="@+id/wardrobeFraming"
                 android:minWidth="0dp"
                 android:maxLines="1"
                 android:paddingHorizontal="4dp"
@@ -63,7 +63,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="本地衣橱" />
+                android:visibility="gone"
+                android:text="切全景" />
         </LinearLayout>
         <Spinner
             android:id="@+id/wardrobeCategory"

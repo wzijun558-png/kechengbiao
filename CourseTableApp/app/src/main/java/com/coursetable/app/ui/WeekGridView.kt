@@ -91,7 +91,8 @@ class WeekGridView @JvmOverloads constructor(
         today: LocalDate,
         selectedDate: LocalDate?,
         showWeekend: Boolean,
-        weekendHasCourses: Boolean
+        weekendHasCourses: Boolean,
+        nestLook: JilongLook? = JilongLook.active(context)
     ) {
         this.schedule = schedule
         this.selectedDate = selectedDate
@@ -113,7 +114,7 @@ class WeekGridView @JvmOverloads constructor(
         }
         cols = days
         entriesByDay = activeByDay
-        badge = if (schedule == null || moveSelection != null) null else JilongLook.active(context)?.let { active ->
+        badge = if (schedule == null || moveSelection != null || look == null) null else nestLook?.let { active ->
             JilongNest.choose(days.map { it.dayIdx }, activeByDay, lanes, weekStart, today)
                 ?.let { NestBadge(context, it, active) }
         }

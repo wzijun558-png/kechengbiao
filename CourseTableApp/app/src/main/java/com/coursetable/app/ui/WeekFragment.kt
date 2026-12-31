@@ -182,7 +182,8 @@ class WeekFragment : Fragment() {
             today = LocalDate.now(),
             selectedDate = sel,
             showWeekend = act.store.showWeekend || selection != null,
-            weekendHasCourses = schedule.hasWeekendEntries()
+            weekendHasCourses = schedule.hasWeekendEntries(),
+            nestLook = JilongLook.active(act.store)
         )
         grid.onNestClick = if (grid.visibleNest == null) null else {
             { DailySheet.open(act, agenda = true) }

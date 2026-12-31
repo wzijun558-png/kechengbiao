@@ -48,14 +48,10 @@ class SettingsFragment : Fragment() {
         super.onDestroyView()
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View {
-        val v = inflater.inflate(R.layout.fragment_settings, container, false)
-        root = v
-        val act = activity as? MainActivity ?: return v
-        val store = act.store
-        JilongLook.active(store)?.let { look ->
+    internal fun refreshOutfit() {
+        val act = activity as? MainActivity ?: return
+        val v = root ?: return
+        JilongLook.active(act.store)?.let { look ->
             v.findViewById<View>(R.id.settingsJilongPanel).visibility=View.VISIBLE
             v.findViewById<ImageView>(R.id.settingsJilongPortrait).apply {
                 val portraitRes=look.chibiRes
@@ -65,13 +61,23 @@ class SettingsFragment : Fragment() {
             }
             v.findViewById<JilongThemeArtView>(R.id.settingsJilongArtwork).apply {
                 visibility = View.VISIBLE
-                act.bindJilongArtwork(this,look)
+                if (displayedOutfit != look.outfit || drawable == null) act.bindJilongArtwork(this,look)
                 setOnClickListener { act.showSelectedJilongArt(look.outfit) }
             }
             v.findViewById<View>(R.id.settingsJilongWardrobe).setOnClickListener { act.showJilongWardrobe() }
             v.findViewById<TextView>(R.id.settingsJilongGreeting).text =
                 JilongGreeting.forHour(LocalTime.now().hour)+"，愿今日学习顺遂。\n"+look.sceneTitle
         }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val v = inflater.inflate(R.layout.fragment_settings, container, false)
+        root = v
+        val act = activity as? MainActivity ?: return v
+        val store = act.store
+        refreshOutfit()
 
         val swNotify = v.findViewById<MaterialSwitch>(R.id.swNotify)
         val swWeekend = v.findViewById<MaterialSwitch>(R.id.swWeekend)
@@ -555,4 +561,3 @@ class SettingsFragment : Fragment() {
         return name
     }
 }
-

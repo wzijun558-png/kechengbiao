@@ -118,6 +118,18 @@ class Store(context: Context) {
         }
 
     /** Persist only bundled original/alternate choices. Local images are never a saved selection. */
+    internal var sessionOutfit: com.coursetable.app.engine.JilongOutfit? = null
+
+    fun jilongPanorama(outfit: com.coursetable.app.engine.JilongOutfit): Boolean =
+        sp.getBoolean("jilong_panorama_v1_" + outfit.name, false)
+
+    fun setJilongPanorama(outfit: com.coursetable.app.engine.JilongOutfit, panorama: Boolean) {
+        if (outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
+            com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme)) {
+            sp.edit().putBoolean("jilong_panorama_v1_" + outfit.name, panorama).apply()
+        }
+    }
+
     fun jilongAlternate(outfit: com.coursetable.app.engine.JilongOutfit): Boolean =
         outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
             sp.getBoolean("jilong_art_alternate_v1_" + outfit.name, false)
