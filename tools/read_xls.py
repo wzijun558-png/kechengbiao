@@ -190,9 +190,13 @@ class XlsBook:
         bounds = []
         if 0x0085 in raw:
             for idx, data in raw[0x0085]:
-                if len(data) < 6: continue
+                if len(data) < 8: continue
                 pos = struct.unpack_from('<I', data, 0)[0]
-                name = self._parse_unicode(data, 6)
+                # BOUNDSHEET8: single-byte character count, then encoding flag.
+                count = data[6]
+                wide = bool(data[7] & 1)
+                stride = 2 if wide else 1
+                name = data[8:8+count*stride].decode('utf-16le' if wide else 'latin-1', errors='replace')
                 bounds.append((pos, name))
 
         # Now scan substreams: workbook globals start at 0; each worksheet begins with BOF record 0x0809 whose data[2:4] is dt; globals dt=0x0005, worksheet dt=0x0010.
