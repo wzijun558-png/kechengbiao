@@ -407,7 +407,7 @@ class JilongUnifiedArtworkTest {
 
     @Test @Config(qualifiers="w640dp-h360dp-land-xhdpi")
     fun landscapeAndCompactFramePreserveRatioAndFit() {
-        val store=setupStore()
+        setupStore()
         val ctrl=Robolectric.buildActivity(MainActivity::class.java).setup()
         val act=ctrl.get()
         val header=act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)

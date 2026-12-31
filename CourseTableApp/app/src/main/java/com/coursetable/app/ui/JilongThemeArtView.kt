@@ -210,6 +210,12 @@ class JilongThemeArtView @JvmOverloads constructor(
             // wide landscape windows where the height cap narrows the original canvas.
             val logicalWidth = min(w, h * originalRatio)
             val logicalHeight = min(h, w / originalRatio)
+            // Exact-ratio sources share one destination. Re-scaling via each source's pixel
+            // dimensions introduces small rounding differences across close-up and full art.
+            if (!safe && sourceW / sourceH == originalRatio) {
+                return RectF((w-logicalWidth)/2f, (h-logicalHeight)/2f,
+                    (w+logicalWidth)/2f, (h+logicalHeight)/2f)
+            }
             val left = if (safe) w * .50f else (w-logicalWidth)/2f
             val right = (w+logicalWidth)/2f - if (safe) logicalWidth*.02f else 0f
             val scale = min((right-left) / sourceW, logicalHeight / sourceH)
