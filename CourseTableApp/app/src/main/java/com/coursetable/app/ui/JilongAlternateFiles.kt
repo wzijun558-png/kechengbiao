@@ -184,7 +184,9 @@ object JilongAlternateFiles {
         JilongOutfit.SCHOLAR_NEW
     )
 
-    fun importBatch(context: Context, uri: Uri): Int {
+    enum class BatchMode { FILL_EMPTY, REPLACE }
+
+    fun importBatch(context: Context, uri: Uri, mode: BatchMode = BatchMode.FILL_EMPTY): Int {
         val root = folder(context)
         val staged = mutableMapOf<JilongOutfit, File>()
         var saved = 0
@@ -204,6 +206,8 @@ object JilongAlternateFiles {
                     }
                     val name = entry.name.substringAfterLast('/')
                     require(name.matches(Regex("[0-9]{2}_.+[.](png|jpg|jpeg|webp)", RegexOption.IGNORE_CASE)))
+                    // Numbered chibi sets are separate from the private banner slots.
+                    require(!name.contains("Q版", ignoreCase = true) && !name.contains("chibi", ignoreCase = true))
                     val outfit = batchOrder[name.take(2).toInt()]
                     require(outfit !in staged && outfit in JilongOutfit.selectable())
                     val tmp = File.createTempFile("batch-", ".tmp", root)
@@ -226,9 +230,11 @@ object JilongAlternateFiles {
             require(staged.size == batchOrder.size)
             synchronized(this) {
                 for ((outfit, tmp) in staged) {
-                    if (hasImage(context, outfit)) continue
+                    if (mode == BatchMode.FILL_EMPTY && hasImage(context, outfit)) continue
+                    // Same directory: replace each file only after all 31 entries have decoded.
                     if (!tmp.renameTo(asset(context, outfit))) return -2
                     saved++
+                    if (mode == BatchMode.REPLACE) AtomicFile(legacy(context, outfit)).delete()
                 }
             }
             return saved

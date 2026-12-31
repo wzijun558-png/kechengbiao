@@ -1,12 +1,18 @@
 package com.coursetable.app.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import androidx.appcompat.widget.AppCompatImageView
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -23,6 +29,8 @@ class JilongThemeArtView @JvmOverloads constructor(
     private var scene: Drawable? = null
     private var baseColor: Int = 0
     private var useSafeArea = false
+    private var localCrop: Rect? = null
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var bound = false
     private val mask = Path()
     var displayedSource = JilongArtSource.ORIGINAL
@@ -43,12 +51,14 @@ class JilongThemeArtView @JvmOverloads constructor(
         bound = true
         scene = context.getDrawable(look.sceneRes)
         baseColor = look.primary
+        localCrop = null
         val alternate = if (source == JilongArtSource.ALTERNATE) {
             resolveThemeAlternate(context, look, originalRatio)
         } else null
         when {
             source == JilongArtSource.LOCAL && privateImage != null -> {
                 setImageBitmap(privateImage)
+                localCrop = bannerContent(privateImage, originalRatio)
                 displayedSource = JilongArtSource.LOCAL
                 displayedResource = 0
             }
@@ -63,9 +73,10 @@ class JilongThemeArtView @JvmOverloads constructor(
                 displayedResource = look.bannerRes
             }
         }
-        val sourceRatio = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight.coerceAtLeast(1)
-        useSafeArea = displayedSource == JilongArtSource.LOCAL ||
-            kotlin.math.abs(sourceRatio - originalRatio) > .02f
+        val sourceRatio = localCrop?.let { it.width().toFloat() / it.height() }
+            ?: (drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight.coerceAtLeast(1))
+        // Placement depends on the aspect ratio, never on where the image was loaded from.
+        useSafeArea = abs(sourceRatio - originalRatio) > RATIO_TOLERANCE
         displayedOutfit = look.outfit
         contentDescription = "霁珑 · " + look.outfit.title + " · " + displayedSource.label
         invalidate()
@@ -85,8 +96,9 @@ class JilongThemeArtView @JvmOverloads constructor(
 
     internal fun artworkRect(): RectF {
         val d = drawable ?: return RectF()
-        return fitArtwork(width.toFloat(), height.toFloat(), d.intrinsicWidth.toFloat(),
-            d.intrinsicHeight.toFloat(), useSafeArea, originalRatio)
+        val src = localCrop
+        return fitArtwork(width.toFloat(), height.toFloat(), (src?.width() ?: d.intrinsicWidth).toFloat(),
+            (src?.height() ?: d.intrinsicHeight).toFloat(), useSafeArea, originalRatio)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -107,7 +119,14 @@ class JilongThemeArtView @JvmOverloads constructor(
                 drawAt(canvas, it, RectF((w-sw)/2, (h-sh)/2, (w+sw)/2, (h+sh)/2))
             }
         }
-        drawable?.let { drawAt(canvas, it, artworkRect()) }
+        drawable?.let { image ->
+            val src = localCrop
+            if (src != null && image is BitmapDrawable) {
+                canvas.drawBitmap(image.bitmap, src, artworkRect(), bitmapPaint)
+            } else {
+                drawAt(canvas, image, artworkRect())
+            }
+        }
         canvas.restoreToCount(save)
     }
 
@@ -125,6 +144,41 @@ class JilongThemeArtView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val RATIO_TOLERANCE = .02f
+
+        /** Exclude a solid dark export frame only in the banner. The viewer retains the original.
+         * First find candidate edges on the centre lines, then verify every excluded pixel. */
+        internal fun bannerContent(image: Bitmap, ratio: Float): Rect? {
+            val w = image.width
+            val h = image.height
+            if (image.config == Bitmap.Config.HARDWARE || abs(w.toFloat() / h - ratio) > RATIO_TOLERANCE) return null
+            val matte = image.getPixel(0, 0)
+            if (Color.alpha(matte) != 255 || maxOf(Color.red(matte), Color.green(matte), Color.blue(matte)) > 64) return null
+            if (image.getPixel(w-1, 0) != matte || image.getPixel(0, h-1) != matte ||
+                image.getPixel(w-1, h-1) != matte) return null
+
+            val row = IntArray(w)
+            val col = IntArray(h)
+            image.getPixels(row, 0, w, 0, h/2, w, 1)
+            image.getPixels(col, 0, 1, w/2, 0, 1, h)
+            val left = row.indexOfFirst { it != matte }
+            val right = row.indexOfLast { it != matte } + 1
+            val top = col.indexOfFirst { it != matte }
+            val bottom = col.indexOfLast { it != matte } + 1
+            if (left !in 2..w/6 || w-right !in 2..w/6 || top !in 2..h/6 || h-bottom !in 2..h/6) return null
+            if (abs((right-left).toFloat() / (bottom-top) - ratio) > RATIO_TOLERANCE) return null
+            for (y in 0 until h) {
+                image.getPixels(row, 0, w, 0, y, w, 1)
+                if (y < top || y >= bottom) {
+                    if (row.any { it != matte }) return null
+                } else {
+                    for (x in 0 until left) if (row[x] != matte) return null
+                    for (x in right until w) if (row[x] != matte) return null
+                }
+            }
+            return Rect(left, top, right, bottom)
+        }
+
         /** Keep the vertical bundled artwork available even if an optional banner is missing or
          * does not match the original canvas. Full-screen gallery never calls this resolver. */
         internal fun resolveThemeAlternate(context: Context, look: JilongLook, originalRatio: Float,
@@ -133,7 +187,7 @@ class JilongThemeArtView @JvmOverloads constructor(
                 context.getDrawable(id)
             }.getOrNull()?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
             val wide = read(preferred)
-            if (wide != null && kotlin.math.abs(wide.intrinsicWidth.toFloat() / wide.intrinsicHeight - originalRatio) <= .02f) {
+            if (wide != null && abs(wide.intrinsicWidth.toFloat() / wide.intrinsicHeight - originalRatio) <= RATIO_TOLERANCE) {
                 return preferred to wide
             }
             val portrait = look.galleryAlternate(context)

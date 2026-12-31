@@ -19,6 +19,7 @@ import com.coursetable.app.engine.JilongWardrobeGroup
 import com.coursetable.app.ui.JilongZoomImageView
 import com.coursetable.app.ui.JilongGalleryHold
 import com.coursetable.app.ui.JilongAlternateFiles
+import com.coursetable.app.ui.JilongAlternateFiles.BatchMode
 import androidx.activity.result.contract.ActivityResultContracts
 import com.coursetable.app.model.CourseEntry
 import com.coursetable.app.model.courseDisplayName
@@ -111,19 +112,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var batchPending = false
+    private var pendingBatchMode: BatchMode? = null
     private val batchPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val authorized = batchPending
-        batchPending = false
-        if (authorized && uri != null && ::store.isInitialized && JilongLook.active(store) != null) {
+        val mode = pendingBatchMode
+        pendingBatchMode = null
+        if (mode != null && uri != null && ::store.isInitialized && JilongLook.active(store) != null) {
             val app = applicationContext
             Toast.makeText(app, "正在检查衣装包…", Toast.LENGTH_SHORT).show()
             kotlin.concurrent.thread(name = "wardrobe-import") {
-                val count = JilongAlternateFiles.importBatch(app, uri)
+                val count = JilongAlternateFiles.importBatch(app, uri, mode)
                 val message = when (count) {
-                    -1 -> "未导入。请检查 ZIP 内是否有编号 00–30 的 31 张有效图片"
+                    -1 -> "未导入。请选择编号 00–30 的 31 张衣装图，勿选 Q 版包"
                     -2 -> "未全部写入，请检查存储空间后重新导入"
-                    else -> "已导入 ${count} 张，保留已有 ${31-count} 张。请重新验证后使用"
+                    else -> if (mode == BatchMode.REPLACE) "已更新 $count 张，请重新验证后使用"
+                        else "已导入 $count 张，保留已有 ${31-count} 张。请重新验证后使用"
                 }
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                     Toast.makeText(app, message, Toast.LENGTH_LONG).show()
@@ -605,13 +607,43 @@ class MainActivity : AppCompatActivity() {
         localAccess = outfit
     }
 
+    private fun chooseBatchMode(outfit: JilongOutfit) {
+        fun pick(mode: BatchMode) {
+            if (localAccess != outfit || JilongLook.active(store)?.outfit != outfit) return
+            lockLocalArt()
+            pendingBatchMode = mode
+            try {
+                batchPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+            } catch (_: Exception) {
+                pendingBatchMode = null
+                Toast.makeText(this, "无法打开文件选择器", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("批量导入本地衣装")
+            .setMessage("请选择含 31 张图片的 ZIP，文件名从 00_ 到 30_。\n\n“只补空位”会保留已导入的图片。“全部替换”将覆盖已有的本地图片，无法撤销。原画和异画不受影响。")
+            .setPositiveButton("只补空位") { _, _ -> pick(BatchMode.FILL_EMPTY) }
+            .setNeutralButton("全部替换") { _, _ -> pick(BatchMode.REPLACE) }
+            .setNegativeButton("取消", null)
+            .create()
+        showPrivateDialog(dialog)
+    }
+
+    private fun showPrivateDialog(dialog: androidx.appcompat.app.AlertDialog) {
+        privateDialog = dialog
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.setOnDismissListener { if (privateDialog === dialog) privateDialog = null }
+    }
+
     private fun showLocalManager(outfit: JilongOutfit) {
         if (localAccess != outfit || JilongLook.active(store)?.outfit != outfit) return
         wardrobeDialog?.dismiss()
         privateDialog?.dismiss()
         val has = JilongAlternateFiles.hasImage(this, outfit)
         val labels = listOf(if (has) "在课表中使用本地图片" else "在课表中使用本地图片（未导入）",
-            "从本机导入或替换", "删除本地图片", "退出并锁定", "批量导入 ZIP（00–30，仅填空位）")
+            "从本机导入或替换", "删除本地图片", "退出并锁定", "批量导入 ZIP")
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("本地衣橱 · " + outfit.subtitle)
             .setItems(labels.toTypedArray()) { _, index ->
@@ -647,31 +679,14 @@ class MainActivity : AppCompatActivity() {
                                     Toast.makeText(this, if (deleted) "本地图片已删除" else "删除未完成",Toast.LENGTH_SHORT).show()
                                 }
                             }.create()
-                        confirm.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        privateDialog = confirm
-                        confirm.show()
-                        confirm.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        confirm.setOnDismissListener { if (privateDialog === confirm) privateDialog = null }
+                        showPrivateDialog(confirm)
                     }
                     3 -> lockLocalArt()
-                    4 -> {
-                        lockLocalArt()
-                        batchPending = true
-                        try {
-                            batchPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                        } catch (_: Exception) {
-                            batchPending = false
-                            Toast.makeText(this, "无法打开文件选择器", Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                    4 -> chooseBatchMode(outfit)
                 }
             }
             .setNegativeButton("返回", null).create()
-        privateDialog = dialog
-        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.show()
-        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.setOnDismissListener { if (privateDialog === dialog) privateDialog = null }
+        showPrivateDialog(dialog)
     }
 
     private fun schedulePublicWindow() {

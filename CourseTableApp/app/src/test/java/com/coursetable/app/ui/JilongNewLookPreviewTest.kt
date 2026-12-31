@@ -45,7 +45,7 @@ class JilongNewLookPreviewTest {
         store.saveSchedule(Schedule(listOf("示例课表"),date,2,"",DEFAULT_WEEKDAY_NAMES,courses),"synthetic-preview")
         store.selectedDate=date
         val output=File("build/jilong-previews").apply { mkdirs() }
-        File(output,"README-new-looks.txt").writeText("2.3 Android framework native rendering (Robolectric SDK 32), synthetic sample courses, not a phone/emulator screenshot. Each weekly/free-day view is actual MainActivity at 360x780dp.\n")
+        File(output,"README-new-looks.txt").writeText("2.4 Android framework native rendering (Robolectric SDK 32), synthetic sample courses, not a phone/emulator screenshot. Each weekly/free-day view is actual MainActivity at 360x780dp.\n")
         val outfits=JilongOutfit.selectable().drop(12)
         assertEquals(19,outfits.size)
         for (outfit in outfits) {

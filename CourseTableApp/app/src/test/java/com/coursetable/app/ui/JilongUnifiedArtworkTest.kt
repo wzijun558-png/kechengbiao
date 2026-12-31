@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
 import android.view.View
 import android.view.WindowManager
@@ -202,6 +203,90 @@ class JilongUnifiedArtworkTest {
         f.delete()
     }
 
+    @Test fun privateBannersUseTheOriginalFrameForAllOutfits() {
+        setupStore()
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val header = ctrl.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        val wide = fixture(1440, 480)
+        for (outfit in JilongOutfit.selectable()) {
+            val look = JilongLook.of(outfit)
+            header.bind(look, JilongArtSource.ORIGINAL)
+            layout(header, 720)
+            val rect = header.artworkRect()
+            val height = header.height
+            header.bind(look, JilongArtSource.LOCAL, wide)
+            layout(header, 720)
+            assertEquals(JilongArtSource.LOCAL, header.displayedSource)
+            assertEquals(rect, header.artworkRect())
+            assertEquals(height, header.height)
+            assertGeometry(header, false)
+        }
+        header.bind(JilongLook.SCHOLAR, JilongArtSource.ORIGINAL)
+        wide.recycle()
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun matteIsRemovedOnlyForThemedDisplayAndOnlyWhenEmpty() {
+        setupStore()
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val header = ctrl.get().findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        val look = JilongLook.SCHOLAR
+        val wide = fixture(1440, 480)
+        val matte = Color.rgb(30, 30, 40)
+        val framed = Bitmap.createBitmap(1440, 480, Bitmap.Config.ARGB_8888)
+        val bounds = Rect(86, 40, 1353, 462)
+        Canvas(framed).apply {
+            drawColor(matte)
+            drawBitmap(wide, null, bounds, null)
+        }
+        assertEquals(bounds, JilongThemeArtView.bannerContent(framed, 3f))
+        val portrait = fixture(90, 120)
+        // Isolated view with generated geometry only; no device media in CI artifacts.
+        val output = Bitmap.createBitmap(720, 720, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        for ((index, bitmap) in listOf(wide, framed, portrait).withIndex()) {
+            header.bind(look, JilongArtSource.LOCAL, bitmap)
+            layout(header, 720, 240)
+            canvas.save()
+            canvas.translate(0f, index * 240f)
+            header.draw(canvas)
+            canvas.restore()
+            if (index < 2) {
+                assertEquals(720f, header.artworkRect().width(), .01f)
+                assertEquals(Color.rgb(25,93,108), output.getPixel(20, index * 240 + 120))
+            } else assertGeometry(header, true)
+        }
+        assertEquals(matte, framed.getPixel(0, 0))
+        framed.setPixel(50, 15, Color.WHITE)
+        assertNull(JilongThemeArtView.bannerContent(framed, 3f))
+        header.bind(look, JilongArtSource.ORIGINAL)
+        layout(header, 720, 240)
+        assertEquals(720f, header.artworkRect().width(), .01f)
+        val folder = File("build/jilong-viewer-check").apply { mkdirs() }
+        File(folder, "neutral-wide-framed-portrait.png").outputStream().use {
+            assertTrue(output.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+        listOf(wide, framed, portrait, output).forEach { it.recycle() }
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun batchChoiceIsSecureAndClosesOnPause() {
+        setupStore()
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        authorizeForTest(act, JilongOutfit.SCHOLAR)
+        val manager = ShadowDialog.getLatestDialog() as AlertDialog
+        manager.listView.performItemClick(manager.listView.getChildAt(4), 4, 4L)
+        val choice = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(manager, choice)
+        assertTrue(choice.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        assertEquals("只补空位", choice.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("全部替换", choice.getButton(AlertDialog.BUTTON_NEUTRAL).text.toString())
+        ctrl.pause()
+        assertFalse(choice.isShowing)
+        ctrl.stop().destroy()
+    }
+
     private fun authorizeForTest(act: MainActivity, outfit: JilongOutfit) {
         // Test the post-device-auth transition deterministically; the OS prompt itself is not simulated.
         MainActivity::class.java.getDeclaredMethod("beginLocalAccess",JilongOutfit::class.java).apply { isAccessible=true }
@@ -303,7 +388,13 @@ class JilongUnifiedArtworkTest {
         for(width in listOf(480,608,1200)) {
             header.bind(look,JilongArtSource.ORIGINAL);layout(header,width); val h=header.height
             assertGeometry(header,false)
+            val originalRect = header.artworkRect()
+            val wide = fixture(1440,480)
+            header.bind(look,JilongArtSource.LOCAL,wide);layout(header,width)
+            assertEquals(h,header.height)
+            assertEquals(originalRect,header.artworkRect())
             header.bind(look,JilongArtSource.ALTERNATE);layout(header,width)
+            wide.recycle()
             assertEquals(h,header.height);assertGeometry(header,false)
             assertEquals(look.themeAlternateBanner(act),header.displayedResource)
             assertTrue(h<=240)

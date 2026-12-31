@@ -52,10 +52,10 @@ class JilongAlternateFilesTest {
         val ctx = RuntimeEnvironment.getApplication()
         val file = File(ctx.cacheDir, "batch.zip")
         val bitmap = Bitmap.createBitmap(12, 10, Bitmap.Config.ARGB_8888)
-        fun writePack(last: Int) {
+        fun writePack(last: Int, label: String = "sample") {
             java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
                 for (i in 0..last) {
-                    zip.putNextEntry(java.util.zip.ZipEntry("set/" + i.toString().padStart(2,'0') + "_sample.png"))
+                    zip.putNextEntry(java.util.zip.ZipEntry("set/" + i.toString().padStart(2,'0') + "_" + label + ".png"))
                     assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, zip))
                     zip.closeEntry()
                 }
@@ -67,9 +67,26 @@ class JilongAlternateFilesTest {
         assertFalse(JilongAlternateFiles.hasImage(ctx, JilongOutfit.SCHOLAR))
         writePack(30)
         assertEquals(31, JilongAlternateFiles.importBatch(ctx, Uri.fromFile(file)))
+        val first = File(ctx.noBackupFilesDir, "wardrobe_variants/SCHOLAR.img")
+        val initial = first.readBytes()
+        bitmap.eraseColor(android.graphics.Color.BLUE)
+        writePack(30)
         assertEquals(0, JilongAlternateFiles.importBatch(ctx, Uri.fromFile(file)))
+        assertArrayEquals(initial, first.readBytes())
+        val replace = JilongAlternateFiles.BatchMode.REPLACE
+        writePack(29)
+        assertEquals(-1, JilongAlternateFiles.importBatch(ctx, Uri.fromFile(file), replace))
+        assertArrayEquals(initial, first.readBytes())
+        writePack(30, "Q版")
+        assertEquals(-1, JilongAlternateFiles.importBatch(ctx, Uri.fromFile(file), replace))
+        assertArrayEquals(initial, first.readBytes())
+        writePack(30)
+        assertEquals(31, JilongAlternateFiles.importBatch(ctx, Uri.fromFile(file), replace))
         JilongOutfit.selectable().forEach {
             assertTrue(JilongAlternateFiles.hasImage(ctx, it))
+            val loaded = JilongAlternateFiles.read(ctx, it)!!
+            assertEquals(android.graphics.Color.BLUE, loaded.getPixel(0,0))
+            loaded.recycle()
             JilongAlternateFiles.delete(ctx, it)
         }
         bitmap.recycle()
