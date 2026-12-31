@@ -54,8 +54,7 @@ class SettingsFragment : Fragment() {
         JilongLook.active(act.store)?.let { look ->
             v.findViewById<View>(R.id.settingsJilongPanel).visibility=View.VISIBLE
             v.findViewById<ImageView>(R.id.settingsJilongPortrait).apply {
-                val portraitRes=look.chibiRes
-                setImageResource(portraitRes)
+                val portraitRes = JilongPoses.bind(this, look.chibiRes)
                 contentDescription="Q版霁珑 · "+look.outfit.title
                 setOnClickListener { act.showJilongArt(portraitRes,"Q版霁珑 · "+look.outfit.title) }
             }

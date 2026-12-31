@@ -6,10 +6,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import com.coursetable.app.R
+import com.coursetable.app.data.Store
 import com.coursetable.app.engine.JilongOutfit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.concurrent.Executors
@@ -18,6 +20,7 @@ import java.util.concurrent.Future
 /** Only constructed after the system credential succeeds. No thumbnail cache or saved state. */
 internal class LocalWardrobeDialog(
     private val context: Context,
+    private val store: Store,
     private val allowed: () -> Boolean,
     private val showAction: (AlertDialog) -> Unit,
     private val onUse: (JilongOutfit, Bitmap) -> Unit,
@@ -51,7 +54,7 @@ internal class LocalWardrobeDialog(
 
     private fun ready() = dialog.isShowing && allowed()
 
-    fun show(initial: JilongOutfit) {
+    fun show(initial: JilongOutfit, newSession: Boolean) {
         if (!allowed()) return
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         dialog.setOnCancelListener { onLock() }
@@ -84,7 +87,20 @@ internal class LocalWardrobeDialog(
             onUse(selected, image)
             close()
         }
-        selectSlot(initial)
+        val daily = panel.findViewById<CheckBox>(R.id.localDaily)
+        daily.isChecked = store.localDailyOutfit
+        daily.setOnCheckedChangeListener { _, enabled ->
+            if (!ready()) return@setOnCheckedChangeListener
+            store.localDailyOutfit = enabled
+            if (enabled) selectDaily(initial)
+        }
+        if (newSession && daily.isChecked) selectDaily(initial) else selectSlot(initial)
+    }
+
+    private fun selectDaily(fallback: JilongOutfit) {
+        if (!ready()) return
+        val order = store.localDailyOrder(available)
+        selectSlot(order.firstOrNull() ?: fallback, order.drop(1))
     }
 
     private fun step(direction: Int) {
@@ -99,7 +115,7 @@ internal class LocalWardrobeDialog(
         }
     }
 
-    private fun selectSlot(outfit: JilongOutfit) {
+    private fun selectSlot(outfit: JilongOutfit, remaining: List<JilongOutfit> = emptyList()) {
         val serial = ++request
         task?.cancel(true)
         selected = outfit
@@ -126,6 +142,10 @@ internal class LocalWardrobeDialog(
                     return@post
                 }
                 if (image == null) {
+                    if (remaining.isNotEmpty() && store.localDailyOutfit) {
+                        selectSlot(remaining.first(), remaining.drop(1))
+                        return@post
+                    }
                     status.text = "图片无法读取，请重新导入"
                     return@post
                 }

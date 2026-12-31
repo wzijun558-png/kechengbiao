@@ -450,6 +450,7 @@ class JilongUnifiedArtworkTest {
 
     @Test fun oneSessionCanApplyDifferentSlotsWithoutOverwritingRegularPreference() {
         val store = setupStore()
+        store.localDailyOutfit = false // Exercise explicit starting slot in manual mode.
         val other = JilongOutfit.OFFICE
         importFixture(JilongOutfit.GOWN)
         importFixture(other)
@@ -485,6 +486,61 @@ class JilongUnifiedArtworkTest {
         assertEquals(JilongOutfit.SCHOLAR,header.displayedOutfit)
         assertEquals(JilongArtSource.ORIGINAL,settings.displayedSource)
         assertEquals(JilongOutfit.SCHOLAR,settings.displayedOutfit)
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun localDailyOpensOnlyAfterAuthenticationAndNeverMutatesPublicChoice() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = setupStore()
+        store.dailyOutfit = false
+        val available = listOf(JilongOutfit.OFFICE, JilongOutfit.GOWN, JilongOutfit.KNIGHT)
+        available.forEach(::importFixture)
+        val order = store.localDailyOrder(available)
+        assertEquals(3, order.size)
+        assertEquals(order, Store(ctx).localDailyOrder(available))
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        val header = act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        act.showJilongWardrobe()
+        val public = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNull(public.findViewById<View>(R.id.localDaily))
+        assertFalse(public.findViewById<android.widget.CheckBox>(R.id.wardrobeDaily)!!.isChecked)
+        public.dismiss()
+        authorizeForTest(act, JilongOutfit.SCHOLAR)
+        val manager = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(manager.findViewById<android.widget.CheckBox>(R.id.localDaily)!!.isChecked)
+        assertEquals(order.first(), awaitPreview(manager).displayedOutfit)
+        assertNull(act.store.sessionOutfit)
+        assertEquals(JilongArtSource.ORIGINAL, header.displayedSource)
+        manager.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertEquals(order.first(), act.store.sessionOutfit)
+        assertEquals(JilongArtSource.LOCAL, header.displayedSource)
+        ctrl.pause()
+        assertNull(act.store.sessionOutfit)
+        assertEquals(JilongOutfit.SCHOLAR, header.displayedOutfit)
+        assertFalse(store.dailyOutfit)
+        ctrl.resume()
+        authorizeForTest(act, JilongOutfit.SCHOLAR)
+        val reopened = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(order.first(), awaitPreview(reopened).displayedOutfit)
+        reopened.findViewById<View>(R.id.localDaily)!!.performClick()
+        assertFalse(Store(ctx).localDailyOutfit)
+        ctrl.pause().stop().destroy()
+    }
+
+    @Test fun damagedDailyCandidateFallsThroughWithoutExposingTheImage() {
+        val store = setupStore()
+        val available = listOf(JilongOutfit.OFFICE, JilongOutfit.GOWN)
+        available.forEach(::importFixture)
+        val order = store.localDailyOrder(available)
+        File(RuntimeEnvironment.getApplication().noBackupFilesDir,
+            "wardrobe_variants/" + order.first().name + ".img").writeText("invalid test image")
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        authorizeForTest(act, JilongOutfit.SCHOLAR)
+        assertEquals(order.last(), awaitPreview(ShadowDialog.getLatestDialog() as AlertDialog).displayedOutfit)
+        assertNull(act.store.sessionOutfit)
+        assertEquals(JilongArtSource.ORIGINAL, act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage).displayedSource)
         ctrl.pause().stop().destroy()
     }
 

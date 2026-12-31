@@ -1,6 +1,8 @@
 # 课程表 App
 
-当前版本：**2.3 正式版（versionCode 15）**。
+本分支使用 **2.5 正式版编号（versionCode 17）**，加入每日换装和同衣装双姿势。正式安装包需在原签名电脑上签名验证。
+
+下方下载链接仍指向上一次已签名发布的 2.3。
 
 - [下载正式版 APK](https://github.com/wzijun558-png/kechengbiao/releases/download/v2.3/course-table-2.3.apk)
 - [正式发布页](https://github.com/wzijun558-png/kechengbiao/releases/tag/v2.3)

@@ -218,6 +218,7 @@ class DailySheet : BottomSheetDialogFragment() {
         val line = JilongDay.mondayLine(snapshot)
         val key = AgendaKey(now.toLocalDate(), now.hour, look, line)
         if (key == agendaKey && host.childCount != 0) return
+        val entering = agendaKey == null
         agendaKey = key
         if (host.childCount == 0) layoutInflater.inflate(R.layout.daily_companion, host, true)
         val rows = host.findViewById<LinearLayout>(R.id.dailyAgenda)
@@ -225,8 +226,9 @@ class DailySheet : BottomSheetDialogFragment() {
         val current = lessons.indexOfLast { it.start <= now.toLocalTime() }
         host.put(R.id.dailyMood, line ?: lessons.getOrNull(current)?.let { "正在学 · " + it.title }
             ?: "还在睡，八点才开课。")
-        host.findViewById<ImageView>(R.id.dailyChibi).setImageResource(
-            if (line != null || current == -1) R.drawable.jilong_chibi_sleep else look.chibiRes)
+        JilongPoses.bind(host.findViewById(R.id.dailyChibi),
+            if (line != null || current == -1) look.freeDayChibiRes else look.chibiRes,
+            newAppearance = entering)
         fun updateToggle() {
             rows.isVisible = expanded
             host.put(R.id.dailyExpand, if (expanded) "收起" else "展开")

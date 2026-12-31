@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 internal class NestBadge(context: Context, val nest: JilongNest, private val look: JilongLook) {
     private val d = context.resources.displayMetrics.density
     private val art = ContextCompat.getDrawable(context,
-        if (nest.kind == JilongNest.Kind.NAP) R.drawable.jilong_chibi_sleep else look.chibiRes
+        JilongPoses.pick(if (nest.kind == JilongNest.Kind.NAP) look.freeDayChibiRes else look.chibiRes)
     )?.mutate()
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
     private val paper = Path()

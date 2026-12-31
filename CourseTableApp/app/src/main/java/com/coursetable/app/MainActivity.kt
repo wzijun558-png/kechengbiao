@@ -33,6 +33,7 @@ import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
 import com.coursetable.app.ui.JilongGreeting
 import com.coursetable.app.ui.JilongLook
+import com.coursetable.app.ui.JilongPoses
 import com.coursetable.app.ui.JilongFrameDrawable
 import android.content.pm.PackageManager
 import android.os.Build
@@ -94,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     private var privateDialog: androidx.appcompat.app.AlertDialog? = null
     private var localViewer: Dialog? = null
     private var wardrobeRefresh: (() -> Unit)? = null
+    private var appearanceDay = LocalDate.now()
+    private var themedOutfit: JilongOutfit? = null
 
     private val credentialPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val outfit = pendingCredential
@@ -148,6 +151,8 @@ class MainActivity : AppCompatActivity() {
         pendingAlternate = savedInstanceState?.getString("pendingAlternate")?.let { JilongOutfit.restore(it) }
 
         store = Store(this)
+        appearanceDay = LocalDate.now()
+        themedOutfit = JilongLook.active(store)?.outfit
         setTheme(when (store.theme) {
             com.coursetable.app.engine.ThemeChoice.LILAC -> R.style.Theme_CourseTable_Lilac
             com.coursetable.app.engine.ThemeChoice.MINT -> R.style.Theme_CourseTable_Mint
@@ -675,8 +680,9 @@ class MainActivity : AppCompatActivity() {
         if (!canUseLocal() || outfit !in JilongOutfit.selectable()) return
         wardrobeDialog?.dismiss()
         privateDialog?.dismiss()
+        val newSession = localManager == null && store.sessionOutfit == null
         localManager?.close()
-        val manager = LocalWardrobeDialog(this,
+        val manager = LocalWardrobeDialog(this, store,
             allowed = ::canUseLocal,
             showAction = ::showPrivateDialog,
             onUse = { selected, bitmap ->
@@ -719,7 +725,7 @@ class MainActivity : AppCompatActivity() {
             },
             onLock = { lockLocalArt() })
         localManager = manager
-        manager.show(outfit)
+        manager.show(outfit, newSession)
     }
 
     private fun refreshSessionLook() {
@@ -727,7 +733,7 @@ class MainActivity : AppCompatActivity() {
         refreshJilongAppearance()
         (supportFragmentManager.findFragmentByTag(SettingsFragment.TAG) as? SettingsFragment)?.refreshOutfit()
         val active = JilongLook.active(store) ?: return
-        findViewById<ImageView>(R.id.overviewJilong)?.setImageResource(active.chibiRes)
+        findViewById<ImageView>(R.id.overviewJilong)?.let { JilongPoses.bind(it, active.chibiRes) }
         refreshAll()
     }
 
@@ -862,11 +868,23 @@ class MainActivity : AppCompatActivity() {
             addView(panel,FrameLayout.LayoutParams(-1,-2))
         } else panel
         var selected = store.jilongOutfit
+        val daily = title.findViewById<android.widget.CheckBox>(R.id.wardrobeDaily)
+        daily.isChecked = store.dailyOutfit
+        daily.setOnCheckedChangeListener { _, checked ->
+            val message = if (checked) "确认后每天随机选一张原画或异画" else "确认后固定所选衣装和画面"
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
         val galleryButton = panel.findViewById<TextView>(R.id.wardrobeGalleryButton)
         val gallery = panel.findViewById<View>(R.id.wardrobeGallery)
         val portrait = panel.findViewById<ImageView>(R.id.wardrobePortrait)
         val scenePreview=panel.findViewById<ImageView>(R.id.wardrobeScenePreview)
         val chibi = panel.findViewById<ImageView>(R.id.wardrobeChibi)
+        fun bindGalleryChibi(look: JilongLook) {
+            val shown = JilongPoses.bind(chibi, look.chibiRes, newAppearance = false)
+            val description = "Q版霁珑 · " + look.outfit.title
+            chibi.contentDescription = description
+            chibi.setOnClickListener { showJilongArt(shown, description) }
+        }
         galleryButton.setOnClickListener {
             if (gallery.visibility == View.VISIBLE) {
                 gallery.visibility = View.GONE
@@ -877,10 +895,9 @@ class MainActivity : AppCompatActivity() {
             } else if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
                 portrait.setImageResource(R.drawable.jilong_portrait)
                 val look=JilongLook.of(selected)
-                chibi.setImageResource(look.chibiRes)
+                bindGalleryChibi(look)
                 scenePreview.setImageResource(look.sceneRes)
                 scenePreview.setOnClickListener { val chosen=JilongLook.of(selected);showJilongArt(chosen.sceneRes,chosen.sceneTitle) }
-                chibi.setOnClickListener { val chosen=JilongLook.of(selected);showJilongArt(chosen.chibiRes,"Q版霁珑 · "+chosen.outfit.title) }
                 portrait.setOnClickListener { showJilongArt(R.drawable.jilong_portrait,"星辰留影") }
                 gallery.visibility = View.VISIBLE
                 galleryButton.text = "收起星辰画册"
@@ -931,7 +948,7 @@ class MainActivity : AppCompatActivity() {
                 button.setTextColor(if (chosen) look.surface else look.dimmedInk())
             }
             if(gallery.visibility==View.VISIBLE) {
-                chibi.setImageResource(look.chibiRes)
+                bindGalleryChibi(look)
                 scenePreview.setImageResource(look.sceneRes)
             }
             caption.text = outfit.description + "\n主题场景：" + look.sceneTitle
@@ -981,12 +998,17 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("确认换装") { _, _ ->
                 if (JilongOutfit.canOpen(store.jilongUnlocked, store.theme)) {
-                    if(store.jilongOutfit != selected) {
-                        lockLocalArt()
-                        store.jilongOutfit = selected
+                    val before = store.publicLook()
+                    val changedMode = store.dailyOutfit != daily.isChecked
+                    store.dailyOutfit = daily.isChecked
+                    if (selected != before.outfit) store.jilongOutfit = selected
+                    val after = store.publicLook()
+                    if (changedMode || after != before) {
                         refreshJilongAppearance()
-                        Toast.makeText(this, "已换装 · " + selected.subtitle, Toast.LENGTH_SHORT).show()
-                        recreate()
+                        val prefix = if (!daily.isChecked) "已固定" else if (selected != before.outfit)
+                            "今天穿这套，明天继续随机" else "每日随机"
+                        Toast.makeText(this, prefix + " · " + after.outfit.subtitle, Toast.LENGTH_SHORT).show()
+                        if (before.outfit != after.outfit) recreate()
                     }
                 }
             }.create()
@@ -1073,10 +1095,10 @@ class MainActivity : AppCompatActivity() {
         val panel=layoutInflater.inflate(R.layout.dialog_course_detail,null,false)
         val art=panel.findViewById<ImageView>(R.id.courseDetailJilong)
         JilongLook.active(store)?.let { look ->
-            art.setImageResource(look.chibiRes)
+            val shown = JilongPoses.bind(art, look.chibiRes)
             art.visibility=View.VISIBLE
             art.contentDescription="Q版霁珑 · "+look.outfit.title
-            art.setOnClickListener { showJilongArt(look.chibiRes,look.outfit.title) }
+            art.setOnClickListener { showJilongArt(shown,look.outfit.title) }
         }
         val (slot,range)=TimeText.slotLabelAndRange(entry.startSlot,entry.slotSpan,currentSchedule()?.timePairs ?: com.coursetable.app.model.DEFAULT_TIME_PAIRS)
         panel.findViewById<TextView>(R.id.courseDetailInfo).text=buildString {
@@ -1092,9 +1114,24 @@ class MainActivity : AppCompatActivity() {
             .setView(panel).setPositiveButton("关闭",null).show()
     }
 
-    // Refresh a week grid left open overnight. No receiver, alarm or background work.
+    // Use the phone's calendar day on both a foreground midnight and a return from background.
+    private fun rollWardrobeDay(): Boolean {
+        val today = LocalDate.now()
+        if (today == appearanceDay || JilongLook.active(store) == null) return false
+        appearanceDay = today
+        // Never swap a private picture onto the screen automatically.
+        lockLocalArt()
+        wardrobeDialog?.dismiss()
+        if (themedOutfit != store.jilongOutfit) {
+            recreate()
+            return true
+        }
+        refreshJilongArtwork()
+        return false
+    }
+
     private val midnightRefresh = Runnable {
-        if (JilongLook.active(store) != null) {
+        if (JilongLook.active(store) != null && !rollWardrobeDay()) {
             refreshAll()
             scheduleNextDay()
         }
@@ -1116,20 +1153,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (secureForLocal && localAccess == null) schedulePublicWindow()
-        refreshDailyCaption()
+        if (rollWardrobeDay()) return
+        refreshDailyCaption(newAppearance = true)
         if (JilongLook.active(store) != null) scheduleNextDay()
     }
 
-    internal fun refreshDailyCaption(now: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
+    internal fun refreshDailyCaption(now: java.time.LocalDateTime = java.time.LocalDateTime.now(),
+                                     newAppearance: Boolean = false) {
         val active = JilongLook.active(store) ?: return
         val earlyMonday = now.dayOfWeek == java.time.DayOfWeek.MONDAY &&
             DailyPlan(currentSchedule()).at(now).mondayEarly
         val greeting = if (earlyMonday) "周一受难日" else JilongGreeting.forHour(now.hour)
         findViewById<TextView>(R.id.jilongOutfitCaption).text = greeting + " · " + active.outfit.subtitle
-        val art = if (earlyMonday) R.drawable.jilong_chibi_sleep else active.chibiRes
+        val base = if (earlyMonday) active.freeDayChibiRes else active.chibiRes
         val title = "Q版霁珑 · " + if (earlyMonday) greeting else active.outfit.title
         findViewById<ImageView>(R.id.jilongHeaderChibi).apply {
-            setImageResource(art)
+            val art = JilongPoses.bind(this, base, newAppearance)
             contentDescription = title
             setOnClickListener { showJilongArt(art, title) }
             setOnLongClickListener { DailySheet.open(this@MainActivity, agenda = true); true }

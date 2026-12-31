@@ -37,7 +37,7 @@ class OverviewFragment : Fragment() {
         val act = activity as? MainActivity
         if (act != null && JilongOutfit.canOpen(act.store.jilongUnlocked, act.store.theme)) {
             v.findViewById<ImageView>(R.id.overviewJilong).apply {
-                setImageResource(JilongLook.active(act.store)!!.chibiRes)
+                JilongPoses.bind(this, JilongLook.active(act.store)!!.chibiRes)
                 visibility = View.VISIBLE
             }
         }

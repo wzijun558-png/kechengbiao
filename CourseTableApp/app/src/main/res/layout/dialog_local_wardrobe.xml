@@ -36,6 +36,11 @@
                 android:minWidth="0dp" android:paddingHorizontal="0dp" android:text="›"
                 android:textSize="22sp" android:contentDescription="下一套已导入衣装" />
         </LinearLayout>
+        <CheckBox
+            android:id="@+id/localDaily" android:text="每日随机 · 仅限已导入衣装"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:saveEnabled="false"
+            android:minHeight="48dp" android:textSize="13sp" />
         <TextView android:id="@+id/localCount" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:gravity="center"
             android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"

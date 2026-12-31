@@ -2,6 +2,8 @@ package com.coursetable.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.coursetable.app.engine.JilongOutfit
+import com.coursetable.app.engine.JilongRotation
 import com.coursetable.app.model.Schedule
 import com.coursetable.app.model.ScheduleCodec
 import java.time.LocalDate
@@ -37,6 +39,11 @@ class Store(context: Context) {
         private const val KEY_THEME = "appearance_theme_v2"
         private const val KEY_JILONG_UNLOCKED = "jilong_unlocked_v2"
         private const val KEY_JILONG_OUTFIT = "jilong_outfit_v1"
+        private const val KEY_ROTATE = "jilong_daily_v1"
+        private const val KEY_ROTATION_SEED = "jilong_rotation_seed_v1"
+        private const val KEY_MANUAL_DAY = "jilong_manual_day_v1"
+        private const val KEY_LOCAL_ROTATE = "local_daily_v1"
+        private const val KEY_LOCAL_SEED = "local_rotation_seed_v1"
     }
 
     fun schedule(): Schedule? {
@@ -109,13 +116,61 @@ class Store(context: Context) {
         }
 
     /** 切换普通主题不会清除衣橱偏好，但只能在专属主题开启时更改。 */
-    var jilongOutfit: com.coursetable.app.engine.JilongOutfit
-        get() = if (jilongUnlocked) com.coursetable.app.engine.JilongOutfit.current(com.coursetable.app.engine.JilongOutfit.restore(sp.getString(KEY_JILONG_OUTFIT, null)))
-            else com.coursetable.app.engine.JilongOutfit.SCHOLAR
-        set(value) {
-            if (com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme))
-                sp.edit().putString(KEY_JILONG_OUTFIT, com.coursetable.app.engine.JilongOutfit.current(value).name).apply()
+    private fun canDress() = JilongOutfit.canOpen(jilongUnlocked, theme)
+
+    // Share the installation seed across Store instances (views also construct their own Store).
+    private fun seed(key: String): Long = synchronized(sp) {
+        if (sp.contains(key)) sp.getLong(key, 0L)
+        else kotlin.random.Random.nextLong().also { sp.edit().putLong(key, it).apply() }
+    }
+
+    private var cachedPick: Pair<LocalDate, JilongRotation.PublicLook>? = null
+
+    private fun automaticLook(date: LocalDate): JilongRotation.PublicLook? {
+        if (!dailyOutfit || sp.getLong(KEY_MANUAL_DAY, Long.MIN_VALUE) == date.toEpochDay()) return null
+        cachedPick?.let { if (it.first == date) return it.second }
+        return JilongRotation.publicPick(date, seed(KEY_ROTATION_SEED)).also { cachedPick = date to it }
+    }
+
+    internal fun publicLook(date: LocalDate = LocalDate.now()): JilongRotation.PublicLook {
+        automaticLook(date)?.let { return it }
+        val fixed = if (jilongUnlocked) JilongOutfit.current(JilongOutfit.restore(sp.getString(KEY_JILONG_OUTFIT, null)))
+            else JilongOutfit.SCHOLAR
+        return JilongRotation.PublicLook(fixed, preferredAlternate(fixed))
+    }
+
+    var dailyOutfit: Boolean
+        get() = canDress() && sp.getBoolean(KEY_ROTATE, true)
+        set(enabled) {
+            if (!canDress() || enabled == dailyOutfit) return
+            val editor = sp.edit().putBoolean(KEY_ROTATE, enabled).remove(KEY_MANUAL_DAY)
+            if (!enabled) {
+                // Pin the image currently on screen, including its original/alternate choice.
+                val current = publicLook()
+                editor.putString(KEY_JILONG_OUTFIT, current.outfit.name)
+                    .putBoolean(variantKey(current.outfit), current.alternate)
+            }
+            editor.apply()
         }
+
+    var jilongOutfit: JilongOutfit
+        get() = publicLook().outfit
+        set(value) {
+            if (canDress()) sp.edit()
+                .putString(KEY_JILONG_OUTFIT, JilongOutfit.current(value).name)
+                .putLong(KEY_MANUAL_DAY, LocalDate.now().toEpochDay()).apply()
+        }
+
+    // Only the secure dialog asks for this order. Neither the picked slot nor the list is saved.
+    internal var localDailyOutfit: Boolean
+        get() = canDress() && sp.getBoolean(KEY_LOCAL_ROTATE, true)
+        set(enabled) {
+            if (canDress()) sp.edit().putBoolean(KEY_LOCAL_ROTATE, enabled).apply()
+        }
+
+    internal fun localDailyOrder(imported: List<JilongOutfit>, date: LocalDate = LocalDate.now()) =
+        if (!localDailyOutfit || imported.isEmpty()) emptyList()
+        else JilongRotation.localOrder(date, seed(KEY_LOCAL_SEED), imported)
 
     /** Persist only bundled original/alternate choices. Local images are never a saved selection. */
     internal var sessionOutfit: com.coursetable.app.engine.JilongOutfit? = null
@@ -130,14 +185,22 @@ class Store(context: Context) {
         }
     }
 
-    fun jilongAlternate(outfit: com.coursetable.app.engine.JilongOutfit): Boolean =
-        outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
-            sp.getBoolean("jilong_art_alternate_v1_" + outfit.name, false)
+    private fun variantKey(outfit: JilongOutfit) = "jilong_art_alternate_v1_" + outfit.name
+    private fun preferredAlternate(outfit: JilongOutfit) =
+        outfit != JilongOutfit.TIDE && sp.getBoolean(variantKey(outfit), false)
 
-    fun setJilongAlternate(outfit: com.coursetable.app.engine.JilongOutfit, alternate: Boolean) {
-        if (outfit in com.coursetable.app.engine.JilongOutfit.selectable() &&
-            com.coursetable.app.engine.JilongOutfit.canOpen(jilongUnlocked, theme)) {
-            sp.edit().putBoolean("jilong_art_alternate_v1_" + outfit.name, alternate).apply()
+    fun jilongAlternate(outfit: JilongOutfit): Boolean =
+        automaticLook(LocalDate.now())?.takeIf { it.outfit == outfit }?.alternate ?: preferredAlternate(outfit)
+
+    fun setJilongAlternate(outfit: JilongOutfit, alternate: Boolean) {
+        if (outfit != JilongOutfit.TIDE && canDress()) {
+            val editor = sp.edit().putBoolean(variantKey(outfit), alternate)
+            // Previewing a different outfit must not displace today's look.
+            if (outfit == jilongOutfit) {
+                editor.putString(KEY_JILONG_OUTFIT, outfit.name)
+                    .putLong(KEY_MANUAL_DAY, LocalDate.now().toEpochDay())
+            }
+            editor.apply()
         }
     }
 

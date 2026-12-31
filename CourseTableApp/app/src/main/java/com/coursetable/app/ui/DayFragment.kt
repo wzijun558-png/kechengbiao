@@ -80,7 +80,7 @@ class DayFragment : Fragment() {
             list.visibility = if (show) View.GONE else View.VISIBLE
             val showArt = show && JilongOutfit.canOpen(act.store.jilongUnlocked, act.store.theme)
             emptyArt.visibility = if (showArt) View.VISIBLE else View.GONE
-            if (showArt) emptyArt.setImageResource(JilongLook.active(act.store)!!.freeDayChibiRes)
+            if (showArt) JilongPoses.bind(emptyArt, JilongLook.active(act.store)!!.freeDayChibiRes)
             else emptyArt.setImageDrawable(null)
         }
 
