@@ -1,4 +1,5 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/dailyScroll"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -12,7 +13,7 @@
         android:orientation="vertical">
         <LinearLayout style="@style/DailyRow"
             android:layout_marginTop="8dp" android:layout_marginBottom="4dp">
-            <TextView style="@style/DailyTitle" android:text="今日速览" android:textSize="21sp" />
+            <TextView style="@style/DailyTitle" android:text="摸鱼中心" android:textSize="21sp" />
             <TextView style="@style/DailyText" android:id="@+id/dailyDate"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp" />
             <androidx.appcompat.widget.AppCompatButton
@@ -24,6 +25,22 @@
                 android:gravity="center" android:text="关闭" android:textSize="14sp"
                 android:textStyle="bold" android:textColor="?attr/colorPrimary" />
         </LinearLayout>
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/moyuTabs" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginBottom="8dp"
+            app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/moyuTodayTab" style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
+                android:text="今日速览" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/moyuStatsTab" style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
+                android:text="本周与学期" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <LinearLayout android:id="@+id/moyuTodayPanel"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
         <FrameLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/bg_card" android:backgroundTint="?attr/colorPrimary">
@@ -47,6 +64,27 @@
             </LinearLayout>
         </FrameLayout>
 
+        <LinearLayout style="@style/DailyCard" android:id="@+id/moyuVictory"
+            android:visibility="gone" android:backgroundTint="?attr/colorPrimaryContainer">
+            <TextView style="@style/DailyTitle" android:id="@+id/moyuVictoryTitle"
+                android:textColor="?attr/colorOnPrimaryContainer" android:textSize="19sp" />
+            <TextView style="@style/DailyMeta" android:id="@+id/moyuVictoryText"
+                android:textColor="?attr/colorOnPrimaryContainer" />
+        </LinearLayout>
+        <LinearLayout style="@style/DailyCard">
+            <LinearLayout style="@style/DailyRow">
+                <TextView style="@style/DailyTitle" android:text="今日受难指数"
+                    android:layout_width="0dp" android:layout_weight="1" />
+                <TextView style="@style/DailyTitle" android:id="@+id/moyuScore"
+                    android:textColor="?attr/colorPrimary" />
+            </LinearLayout>
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:id="@+id/moyuScoreBar"
+                android:layout_width="match_parent" android:layout_height="8dp"
+                android:layout_marginTop="9dp" android:max="100"
+                android:progressTint="?attr/colorPrimary" android:progressBackgroundTint="?attr/colorPrimaryContainer" />
+            <TextView style="@style/DailyMeta" android:id="@+id/moyuScoreText" />
+            <TextView style="@style/DailyMeta" android:text="按排定时长、早八、晚课、连堂及满课综合计算，仅供娱乐。" />
+        </LinearLayout>
         <FrameLayout android:id="@+id/dailyCompanion"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
 
@@ -96,5 +134,7 @@
             android:layout_marginTop="12dp" android:layout_gravity="center_horizontal"
             android:gravity="center" android:textSize="12sp"
             android:text="按当前课表的整组时段计算，单节沿用所在组的起止时间" />
+        </LinearLayout>
+        <include layout="@layout/moyu_stats" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

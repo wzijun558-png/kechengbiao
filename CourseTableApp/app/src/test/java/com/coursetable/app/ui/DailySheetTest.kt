@@ -52,7 +52,7 @@ class DailySheetTest {
 
     private fun MainActivity.sheet() = supportFragmentManager.fragments.filterIsInstance<DailySheet>().single()
 
-    @Test fun lockedAndOrdinaryThemesHaveOnlyTheFourPublicFeatures() {
+    @Test fun lockedAndOrdinaryThemesExposePublicToolsWithoutCompanion() {
         for ((theme, unlocked) in listOf(ThemeChoice.JILONG to false, ThemeChoice.ROSE to true)) {
             val controller = launch(theme, unlocked)
             val act = controller.get()
@@ -79,6 +79,56 @@ class DailySheetTest {
         }
     }
 
+    @Test fun moyuStatisticsArePublicAndWeeksCanBeBrowsedWithoutChangingTimetable() {
+        val controller = launch(ThemeChoice.DEFAULT, false)
+        val act = controller.get()
+        DailySheet.open(act)
+        val sheet = act.sheet()
+        sheet.renderAt(monday.atTime(9, 0))
+        val root = sheet.requireView()
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.moyuTodayPanel).visibility)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.moyuStatsPanel).visibility)
+        assertTrue(root.findViewById<TextView>(R.id.moyuScore).text.contains("/ 100"))
+        root.findViewById<View>(R.id.moyuStatsTab).performClick()
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.moyuStatsPanel).visibility)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.moyuTodayPanel).visibility)
+        assertTrue(root.findViewById<TextView>(R.id.moyuWeekLabel).text.contains("第 1 周"))
+        assertTrue(root.findViewById<TextView>(R.id.moyuRank).text.contains("线性代数"))
+        assertTrue(root.findViewById<TextView>(R.id.moyuTermPercent).text.contains("%"))
+        assertTrue(root.findViewById<TextView>(R.id.moyuGolden).text.isNotBlank())
+        root.findViewById<View>(R.id.moyuNextWeek).performClick()
+        assertTrue(root.findViewById<TextView>(R.id.moyuWeekLabel).text.contains("第 2 周"))
+        assertFalse(root.findViewById<View>(R.id.moyuNextWeek).isEnabled)
+        root.findViewById<View>(R.id.moyuCurrentWeek).performClick()
+        assertTrue(root.findViewById<TextView>(R.id.moyuWeekLabel).text.contains("第 1 周"))
+        root.findViewById<View>(R.id.moyuTodayTab).performClick()
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.moyuTodayPanel).visibility)
+        assertEquals(schedule, act.currentSchedule())
+        assertEquals(monday.plusDays(1), act.store.selectedDate)
+        assertNull(root.findViewById<View>(R.id.dailyChibi))
+        sheet.dismissNow()
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun victoryAppearsOnlyAfterFinalScheduledBellAndDoesNotRepeat() {
+        val controller = launch(ThemeChoice.DEFAULT, false)
+        val act = controller.get()
+        DailySheet.open(act)
+        val sheet = act.sheet()
+        val root = sheet.requireView()
+        sheet.renderAt(monday.plusDays(2).atTime(9,59))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.moyuVictory).visibility)
+        sheet.renderAt(monday.plusDays(2).atTime(10,0))
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.moyuVictory).visibility)
+        assertTrue(root.findViewById<TextView>(R.id.moyuVictoryText).text.contains("本周已通关"))
+        assertFalse(act.store.consumeMoyuVictory(schedule.termLabel, monday))
+        assertTrue(act.store.consumeMoyuVictory(schedule.termLabel, monday.plusWeeks(1)))
+        sheet.renderAt(monday.plusWeeks(1).atTime(20,0))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.moyuVictory).visibility)
+        sheet.dismissNow()
+        controller.pause().stop().destroy()
+    }
+
     @Test fun noTimetableDoesNotPretendItIsAVacation() {
         val controller = launch(ThemeChoice.DEFAULT, false, data = false)
         val act = controller.get()
@@ -87,6 +137,11 @@ class DailySheetTest {
         assertEquals("等待课表", root.findViewById<TextView>(R.id.dailyCountdown).text.toString())
         assertEquals(View.GONE, root.findViewById<View>(R.id.dailyTravelRow).visibility)
         assertTrue(root.findViewById<TextView>(R.id.dailyWish).text.isNotBlank())
+        assertEquals("—", root.findViewById<TextView>(R.id.moyuScore).text.toString())
+        root.findViewById<View>(R.id.moyuStatsTab).performClick()
+        assertEquals("—", root.findViewById<TextView>(R.id.moyuTermPercent).text.toString())
+        assertTrue(root.findViewById<TextView>(R.id.moyuWeekSummary).text.contains("导入"))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.moyuWeekControls).visibility)
         act.sheet().dismissNow()
         controller.pause().stop().destroy()
     }

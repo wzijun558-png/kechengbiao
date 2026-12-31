@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_daily"
-        android:title="今日速览"
+        android:title="摸鱼中心"
         app:actionLayout="@layout/action_daily"
         app:showAsAction="always" />
     <item

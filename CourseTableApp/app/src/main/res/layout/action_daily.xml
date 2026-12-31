@@ -11,4 +11,4 @@
     android:textSize="14sp"
     android:textStyle="bold"
     android:textColor="?attr/colorOnPrimary"
-    android:text="今日速览" />
+    android:text="摸鱼中心" />

@@ -49,6 +49,7 @@ class DailySheet : BottomSheetDialogFragment() {
 
     private val store: Store get() = (requireActivity() as MainActivity).store
     private lateinit var plan: DailyPlan
+    private var moyuPanel: MoyuPanel? = null
     private var expanded = false
     private data class AgendaKey(val date: LocalDate, val hour: Int, val look: JilongLook, val line: String?)
     private var agendaKey: AgendaKey? = null
@@ -58,6 +59,7 @@ class DailySheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, saved: Bundle?) {
         expanded = (saved ?: arguments)?.getBoolean(AGENDA) == true
+        moyuPanel = MoyuPanel(view, store, saved)
         view.findViewById<View>(R.id.dailyClose).setOnClickListener { dismiss() }
         view.findViewById<SeekBar>(R.id.dailyTravel).apply {
             progress = store.travelMinutes / 5
@@ -75,6 +77,7 @@ class DailySheet : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(AGENDA, expanded)
+        moyuPanel?.save(outState)
         super.onSaveInstanceState(outState)
     }
 
@@ -94,6 +97,7 @@ class DailySheet : BottomSheetDialogFragment() {
             state = BottomSheetBehavior.STATE_EXPANDED
         }
         plan = DailyPlan(store.schedule())
+        moyuPanel?.replacePlan(plan)
         agendaKey = null
         tick.run()
     }
@@ -101,6 +105,11 @@ class DailySheet : BottomSheetDialogFragment() {
     override fun onPause() {
         view?.removeCallbacks(tick)
         super.onPause()
+    }
+
+    override fun onDestroyView() {
+        moyuPanel = null
+        super.onDestroyView()
     }
 
     private fun View.put(id: Int, value: String) {
@@ -147,6 +156,7 @@ class DailySheet : BottomSheetDialogFragment() {
         root.put(R.id.dailyLucky, "幸运物 · ${slip.lucky}    仅供娱乐")
         root.findViewById<View>(R.id.dailyNote).isVisible = s.term != null
         renderCompanion(root.findViewById(R.id.dailyCompanion), s)
+        moyuPanel?.render(s.now)
     }
 
     private fun renderCountdown(root: View, s: DailyPlan.Snapshot) {

@@ -244,6 +244,15 @@ class Store(context: Context) {
         get() = sp.getInt("break_travel_minutes", 10).coerceIn(0, 60)
         set(v) = sp.edit().putInt("break_travel_minutes", v.coerceIn(0, 60)).apply()
 
+    /** Per-term, per-week one-off animation; does not record attendance. */
+    internal fun consumeMoyuVictory(term: String, monday: LocalDate): Boolean {
+        val key = "$term|$monday"
+        val seen = sp.getStringSet("moyu_victory_v1", emptySet()).orEmpty()
+        if (key in seen) return false
+        sp.edit().putStringSet("moyu_victory_v1", seen + key).apply()
+        return true
+    }
+
     var selectedDate: LocalDate
         get() = runCatching { LocalDate.parse(sp.getString(KEY_SELECTED, LocalDate.now().toString())) }
             .getOrDefault(LocalDate.now())

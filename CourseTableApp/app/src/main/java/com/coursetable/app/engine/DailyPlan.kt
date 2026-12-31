@@ -10,7 +10,8 @@ import java.time.format.DateTimeFormatter
 
 /** A read-only expansion of the active timetable. Never include the companion's fictional classes. */
 internal class DailyPlan(schedule: Schedule?) {
-    data class Period(val start: LocalDateTime, val end: LocalDateTime, val title: String, val slots: Set<Int>)
+    data class Period(val start: LocalDateTime, val end: LocalDateTime, val title: String, val slots: Set<Int>,
+                      val courseKey: String, val teacher: String)
     data class Snapshot(
         val now: LocalDateTime,
         val term: TermCalendar?,
@@ -35,31 +36,40 @@ internal class DailyPlan(schedule: Schedule?) {
         }
     }
 
-    private val term = schedule?.let { TermCalendar(it.week1Monday, it.weekCount) }
+    internal val term = schedule?.let { TermCalendar(it.week1Monday, it.weekCount) }
     private val periods = mutableListOf<Period>()
     private val uncertain = sortedSetOf<LocalDate>()
     private val early = mutableMapOf<LocalDate, LocalDateTime>()
+    internal val bellRanges: List<Pair<LocalTime, LocalTime>>
+    internal fun confirmedPeriods(): List<Period> = periods.toList()
+    internal fun uncertainDates(): Set<LocalDate> = uncertain.toSet()
+    internal val scheduleLabel = schedule?.termLabel.orEmpty()
 
     init {
-        if (schedule != null && term != null) {
-            // The import defines a clock range for each pair, never invent a mid-pair bell.
-            // Split a long block at pair boundaries so lunch and passing periods stay free.
-            val clock = DateTimeFormatter.ofPattern("H:mm", java.util.Locale.ROOT)
-                .withResolverStyle(java.time.format.ResolverStyle.STRICT)
-            val ranges = schedule.timePairs.associate { pair ->
+        // The import defines a clock range for each pair, never invent a mid-pair bell.
+        // Split a long block at pair boundaries so lunch and passing periods stay free.
+        val clock = DateTimeFormatter.ofPattern("H:mm", java.util.Locale.ROOT)
+            .withResolverStyle(java.time.format.ResolverStyle.STRICT)
+        val ranges = schedule?.timePairs.orEmpty().associate { pair ->
                 pair.label to runCatching {
                     val start = LocalTime.parse(pair.start, clock)
                     val end = LocalTime.parse(pair.end, clock)
                     require(end > start)
                     start to end
                 }.getOrNull()
-            }
+        }
+        bellRanges = ranges.values.filterNotNull().distinct().sortedBy { it.first }
+        if (schedule != null && term != null) {
             for (entry in schedule.entries) {
                 if (entry.day !in 0..6) continue
                 val slots = (entry.startSlot..entry.endSlot()).groupBy { ((it - 1) / 2) * 2 + 1 }
                 for (week in 1..schedule.weekCount) {
-                    if (!entry.activeOnWeek(week)) continue
                     val date = term.dateOf(week, entry.day)
+                    // A partially parsed week list cannot prove that its other weeks are free.
+                    if (!entry.activeOnWeek(week)) {
+                        if (entry.unparsedWeekTokens) uncertain.add(date)
+                        continue
+                    }
                     if (entry.unparsedWeekTokens && entry.weekSet.isEmpty()) {
                         uncertain.add(date)
                         continue
@@ -72,7 +82,8 @@ internal class DailyPlan(schedule: Schedule?) {
                         }
                         val start = date.atTime(times.first)
                         val end = date.atTime(times.second)
-                        periods.add(Period(start, end, courseDisplayName(entry), group.toSet()))
+                        periods.add(Period(start, end, courseDisplayName(entry), group.toSet(),
+                            Schedule.courseKey(entry.name, entry.teacher), entry.teacher.trim()))
                         if (start.hour == 8) early[date] = maxOf(early[date] ?: end, end)
                     }
                 }

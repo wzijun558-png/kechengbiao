@@ -1,0 +1,60 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/moyuStatsPanel"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:visibility="gone">
+
+    <LinearLayout style="@style/DailyCard" android:backgroundTint="?attr/colorPrimary">
+        <LinearLayout style="@style/DailyRow">
+            <TextView style="@style/DailyTitle" android:text="学期血条"
+                android:layout_width="0dp" android:layout_weight="1" android:textColor="?attr/colorOnPrimary" />
+            <TextView style="@style/DailyTitle" android:id="@+id/moyuTermPercent"
+                android:textSize="25sp" android:textColor="?attr/colorOnPrimary" />
+        </LinearLayout>
+        <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:id="@+id/moyuTermBar"
+            android:layout_width="match_parent" android:layout_height="10dp"
+            android:layout_marginTop="9dp" android:max="100"
+            android:progressTint="?attr/colorOnPrimary" android:progressBackgroundTint="?attr/colorPrimaryContainer" />
+        <TextView style="@style/DailyMeta" android:id="@+id/moyuTermText"
+            android:textColor="?attr/colorOnPrimary" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/DailyCard">
+        <TextView style="@style/DailyTitle" android:text="摸鱼周报" />
+        <LinearLayout style="@style/DailyRow" android:id="@+id/moyuWeekControls">
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/moyuPrevWeek" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground" android:text="‹"
+                android:textSize="24sp" android:contentDescription="上一教学周" />
+            <TextView style="@style/DailyTitle" android:id="@+id/moyuWeekLabel"
+                android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+                android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/moyuNextWeek" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground" android:text="›"
+                android:textSize="24sp" android:contentDescription="下一教学周" />
+        </LinearLayout>
+        <TextView style="@style/DailyMeta" android:id="@+id/moyuWeekSummary"
+            android:textColor="@color/ink" />
+        <TextView style="@style/DailyMeta" android:id="@+id/moyuWeekDays"
+            android:lineSpacingExtra="4dp" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/moyuCurrentWeek"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground" android:textColor="?attr/colorPrimary"
+            android:text="回到本周" />
+        <TextView style="@style/DailyMeta" android:text="按当前课表回算；空闲按校内时段统计，不代表真实摸鱼或出勤时间。" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/DailyCard">
+        <TextView style="@style/DailyTitle" android:text="黄金摸鱼时间" />
+        <TextView style="@style/DailyTitle" android:id="@+id/moyuGolden"
+            android:textSize="22sp" android:textColor="?attr/colorPrimary" />
+        <TextView style="@style/DailyMeta" android:id="@+id/moyuGoldenText" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/DailyCard">
+        <TextView style="@style/DailyTitle" android:text="课程讨伐榜" />
+        <TextView style="@style/DailyMeta" android:text="按整学期排定课时排序；同名同教师合并、重叠时段去重。" />
+        <TextView style="@style/DailyMeta" android:id="@+id/moyuRank"
+            android:textColor="@color/ink" android:lineSpacingExtra="5dp" />
+    </LinearLayout>
+</LinearLayout>
