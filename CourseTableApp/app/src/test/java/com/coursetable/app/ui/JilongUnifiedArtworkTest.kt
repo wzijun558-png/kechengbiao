@@ -528,6 +528,33 @@ class JilongUnifiedArtworkTest {
         ctrl.pause().stop().destroy()
     }
 
+    @Test fun midnightLocksAnAppliedSessionEvenWithPublicRotationDisabled() {
+        val store = setupStore()
+        store.dailyOutfit = false
+        store.setJilongAlternate(JilongOutfit.SCHOLAR, true)
+        importFixture(JilongOutfit.KNIGHT)
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctrl.get()
+        authorizeForTest(act, JilongOutfit.SCHOLAR)
+        val manager = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(JilongOutfit.KNIGHT, awaitPreview(manager).displayedOutfit)
+        manager.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        val header = act.findViewById<JilongThemeArtView>(R.id.jilongHeaderImage)
+        assertEquals(JilongArtSource.LOCAL, header.displayedSource)
+        MainActivity::class.java.getDeclaredField("appearanceDay").apply {
+            isAccessible = true
+            set(act, java.time.LocalDate.now().minusDays(1))
+        }
+        val rollover = MainActivity::class.java.getDeclaredField("midnightRefresh").apply {
+            isAccessible = true
+        }.get(act) as Runnable
+        rollover.run()
+        assertNull(act.store.sessionOutfit)
+        assertEquals(JilongOutfit.SCHOLAR, header.displayedOutfit)
+        assertEquals(JilongArtSource.ALTERNATE, header.displayedSource)
+        ctrl.pause().stop().destroy()
+    }
+
     @Test fun damagedDailyCandidateFallsThroughWithoutExposingTheImage() {
         val store = setupStore()
         val available = listOf(JilongOutfit.OFFICE, JilongOutfit.GOWN)

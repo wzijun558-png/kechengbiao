@@ -7,7 +7,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import com.coursetable.app.R
 import com.coursetable.app.engine.JilongNest
 import kotlin.math.roundToInt
 

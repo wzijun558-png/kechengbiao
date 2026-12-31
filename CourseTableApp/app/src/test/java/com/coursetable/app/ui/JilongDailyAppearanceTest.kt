@@ -2,6 +2,7 @@ package com.coursetable.app.ui
 
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
+import android.os.Looper
 import android.widget.CheckBox
 import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
@@ -18,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
@@ -76,19 +78,26 @@ class JilongDailyAppearanceTest {
             val chooser = ShadowDialog.getLatestDialog() as AlertDialog
             val check = chooser.findViewById<CheckBox>(R.id.wardrobeDaily)!!
             assertEquals(store.dailyOutfit, check.isChecked)
+            val original = check.isChecked
             check.performClick()
-            chooser.getButton(button).performClick()
-            chooser.dismiss()
+            assertNotEquals(original, check.isChecked)
+            assertTrue(chooser.getButton(button).performClick())
+            // AlertController posts the button callback and the dismissal to the main looper.
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(chooser.isShowing)
         }
         toggle(AlertDialog.BUTTON_NEGATIVE)
         assertTrue(store.dailyOutfit)
         toggle(AlertDialog.BUTTON_POSITIVE)
         assertFalse(store.dailyOutfit)
         assertTrue(store.localDailyOutfit)
+        assertEquals(picked, store.publicLook())
         assertEquals(picked, Store(RuntimeEnvironment.getApplication()).publicLook(LocalDate.now().plusDays(77)))
         toggle(AlertDialog.BUTTON_POSITIVE)
         assertTrue(store.dailyOutfit)
         assertEquals(picked, store.publicLook())
+        assertEquals(picked.outfit, header.displayedOutfit)
+        assertEquals(picked.alternate, header.displayedSource == JilongArtSource.ALTERNATE)
         ctrl.pause().stop().destroy()
     }
 
